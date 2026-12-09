@@ -1,0 +1,15 @@
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+
+# Local tooling and generated files
+node_modules/
+dist/
+build/
+.DS_Store
+Thumbs.db
+backend/supabase/.temp/
+*.db
+*.sqlite
+*.sqlite3
