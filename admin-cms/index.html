@@ -1,0 +1,3351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Froventa Admin</title>
+    <link rel="stylesheet" href="assets/css/styles.css" />
+  </head>
+  <body>
+    <div id="sidebarOverlay" class="sidebar-overlay" hidden></div>
+    <aside class="side">
+      <div class="brand">
+        <img
+          src="../public-website/assets/froventa-footer-logo.png"
+          alt="Froventa — Ice Cream & Beverage Solutions"
+        />
+      </div>
+      <p class="muted">WORKSPACE</p>
+      <nav>
+        <button class="active" data-name="Dashboard">▦　Dashboard</button>
+        <p class="muted">OPERATIONS</p>
+        <button data-name="Orders & Preorders">▤　Orders & Preorders</button
+        ><button data-name="Products & Catalogue">
+          ◇　Products & Catalogue
+        </button>
+        <button data-name="Inventory & Purchases">
+          ▥　Inventory & Purchases</button
+        ><button data-name="Payments">₦　Payments</button
+        ><button data-name="Customers">♙　Customers</button
+        ><button data-name="Delivery & Pickup">⌖　Delivery & Pickup</button
+        ><button data-name="Media Library">▧　Media Library</button>
+        <p class="muted">DIVISIONS</p>
+        <button data-name="Academy">✧　Academy</button
+        ><button data-name="Supplies">▧　Supplies</button
+        ><button data-name="Equipment">⚙　Equipment</button>
+        <p class="muted">MANAGEMENT</p>
+        <button data-name="Reports & Analytics">▥　Reports & Analytics</button
+        ><button data-name="Staff & Permissions">♧　Staff & Permissions</button
+        ><button data-name="Website Management">▣　Website Management</button
+        ><button data-name="General Settings">⚙　General Settings</button>
+      </nav>
+      <div class="user">
+        <b>—</b
+        ><span>Operator</span>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button id="menu">☰</button>
+        <div>Froventa　/　<strong id="crumb">Dashboard</strong></div>
+        <span class="preview">● LOCAL WORKSPACE</span
+        ><span class="userbadge">—</span>
+      </header>
+      <section id="dash">
+        <div class="heading">
+          <div>
+            <small>OPERATIONS</small>
+            <h1>Froventa operations</h1>
+            <p>
+              Business records will appear here when the database is connected.
+            </p>
+          </div>
+          <button class="primary" id="quick">＋ Create order</button>
+        </div>
+        <div class="stats">
+          <article>
+            <label>Total sales</label><b>—</b
+            >
+          </article>
+          <article>
+            <label>Active orders</label><b>—</b
+          </article>
+          <article>
+            <label>Products in stock</label><b>—</b
+          </article>
+          <article>
+            <label>Pending payments</label><b>—</b
+          </article>
+        </div>
+        <div class="columns">
+          <article class="panel">
+            <div class="panelhead">
+              <div>
+                <h2>Sales overview</h2>
+                <small>Completed orders across all divisions</small>
+              </div>
+            </div>
+            <div class="dashboard-empty-state">
+              <strong>No sales data yet</strong>
+              <span
+                >Sales figures will appear here when order data is
+                available.</span
+              >
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panelhead">
+              <div>
+                <h2>Needs attention</h2>
+                <small>Items that may need your action</small>
+              </div>
+              <a data-target="Orders & Preorders">View all</a>
+            </div>
+            <div class="alert">
+              <b class="ico orangebg">▤</b
+              ><span
+                ><strong>New preorders</strong
+                ><small>— preorders awaiting review</small></span
+              ><i>0</i>
+            </div>
+            <div class="alert">
+              <b class="ico redbg">!</b
+              ><span
+                ><strong>Low stock alert</strong
+                ><small>— product variants running low</small></span
+              ><i>0</i>
+            </div>
+            <div class="alert">
+              <b class="ico purplebg">₦</b
+              ><span
+                ><strong>Payment follow-up</strong
+                ><small>— orders awaiting customer payment</small></span
+              ><i>0</i>
+            </div>
+            <div class="alert">
+              <b class="ico bluebg">✧</b
+              ><span
+                ><strong>Academy applications</strong
+                ><small>— new applications received</small></span
+              ><i>0</i>
+            </div>
+          </article>
+        </div>
+        <article class="panel orders">
+          <div class="panelhead">
+            <div>
+              <h2>Recent orders</h2>
+              <small>Latest activity from your customers</small>
+            </div>
+            <a data-target="Orders & Preorders">All orders →</a>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ORDER REF.</th>
+                  <th>CUSTOMER</th>
+                  <th>DIVISION</th>
+                  <th>DATE</th>
+                  <th>AMOUNT</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+        <footer>© 2026 Froventa. All rights reserved.</footer>
+      </section>
+
+      <section id="ordersPage" hidden>
+        <div class="heading">
+          <div>
+            <small>OPERATIONS / ORDER MANAGEMENT</small>
+            <h1>Orders & Preorders</h1>
+            <p>Review customer requests, manage offers and track fulfilment.</p>
+          </div>
+          <div class="order-heading-actions">
+            <button class="primary" id="newCreateOrder">＋ Create Order</button
+            ><button
+              class="primary icon-only-button"
+              id="exportOrders"
+              type="button"
+              aria-label="Export orders"
+              title="Export orders"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v3h16v-3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="order-kpis">
+          <article>
+            <small>All active orders</small><b>—</b
+            ><span>Across all divisions</span>
+          </article>
+          <article>
+            <small>Awaiting review</small><b>0</b
+            ><span class="orange-text">Awaiting review</span>
+          </article>
+          <article>
+            <small>Awaiting customer</small><b>0</b><span>Offer sent</span>
+          </article>
+          <article>
+            <small>Ready for fulfilment</small><b>0</b
+            ><span class="green-text">Payment confirmed</span>
+          </article>
+        </div>
+        <article class="panel assignment-panel">
+          <div class="panelhead">
+            <div>
+              <h2>Operator assignment</h2>
+              <small
+                >Assign eligible staff by division and current workload.</small
+              >
+            </div>
+            <button class="secondary" id="autoAssignOrders">
+              Auto-assign unassigned
+            </button>
+          </div>
+          <div class="assignment-controls">
+            <select id="assignmentOrder">
+              <option value="">Select an order</option></select
+            ><select id="assignmentStaff">
+              <option value="">Select a staff member</option></select
+            ><button class="secondary" id="assignOrderBtn">
+              Assign / reassign</button
+            ><button class="secondary" id="claimOrderBtn">
+              Claim selected order
+            </button>
+          </div>
+          <div class="assignment-status" id="assignmentStatus">
+            Assignments are stored in this browser.
+          </div>
+        </article>
+        <article class="panel order-workspace">
+          <div class="order-toolbar">
+            <div class="order-tabs">
+              <button class="selected" data-filter="All">
+                All orders <b>—</b>
+              </button>
+              <button data-filter="Preorders">Preorders <b>0</b></button>
+              <button data-filter="WhatsApp">WhatsApp orders <b>0</b></button>
+            </div>
+            <div class="order-filters">
+              <input
+                id="orderSearch"
+                type="search"
+                placeholder="Search reference or customer…"
+              />
+              <select id="statusFilter">
+                <option value="All">All statuses</option>
+                <option>Awaiting review</option>
+                <option>Awaiting confirmation</option>
+                <option>Offer sent</option>
+                <option>Awaiting payment</option>
+                <option>Paid</option>
+                <option>Being sourced</option>
+                <option>Out for dispatch</option>
+              </select>
+              <select id="divisionFilter">
+                <option value="All">All divisions</option>
+                <option>Creamery & Café</option>
+                <option>Supplies</option>
+                <option>Equipment</option>
+              </select>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table id="ordersTable">
+              <thead>
+                <tr>
+                  <th>ORDER REF.</th>
+                  <th>CUSTOMER</th>
+                  <th>CHANNEL</th>
+                  <th>DIVISION</th>
+                  <th>REQUESTED</th>
+                  <th>AMOUNT</th>
+                  <th>STATUS</th>
+                  <th>ASSIGNED TO</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="table-bottom">
+            <span id="orderCount">Showing 0 orders</span>
+            <div>
+              <button class="page-btn" disabled>‹</button
+              ><button class="page-btn current">1</button
+              ><button class="page-btn">2</button
+              ><button class="page-btn">3</button
+              ><button class="page-btn">›</button>
+            </div>
+          </div>
+        </article>
+        <footer>© 2026 Froventa. All rights reserved.</footer>
+      </section>
+
+      <section id="reviewPage" hidden>
+        <div class="review-topline">
+          <button class="back-link" id="backOrders">← Back to orders</button
+          ><span class="review-ref">No order selected</span>
+        </div>
+        <div class="heading review-heading">
+          <div>
+            <small>PREORDER REVIEW / WEBSITE</small>
+            <h1>Review preorder</h1>
+            <p>
+              Review the customer's request and prepare an offer for acceptance.
+            </p>
+          </div>
+          <label class="pill pending">Awaiting review</label>
+        </div>
+        <div class="review-layout">
+          <div class="review-main">
+            <article class="panel customer-panel">
+              <div class="section-title">
+                <div>
+                  <h2>Customer & collection details</h2>
+                  <small>Information submitted with the preorder</small>
+                </div>
+                <span class="source-chip">—</span>
+              </div>
+              <div class="customer-details">
+                <div>
+                  <small>CUSTOMER</small><strong>No customer selected</strong
+                  ><span></span>
+                </div>
+                <div>
+                  <small>PHONE / WHATSAPP</small><strong>Not supplied</strong
+                  ><span>Not available</span>
+                </div>
+                <div>
+                  <small>FULFILMENT</small><strong>Not selected</strong
+                  ><span>Requested: —</span>
+                </div>
+                <div>
+                  <small>DELIVERY ADDRESS</small><strong>Not supplied</strong
+                  ><span>Not supplied</span>
+                </div>
+              </div>
+            </article>
+            <article class="panel items-panel">
+              <div class="section-title">
+                <div>
+                  <h2>Requested items</h2>
+                  <small
+                    >Review each item and set the quantity Froventa can
+                    supply.</small
+                  >
+                </div>
+                <span class="items-count">0 items</span>
+              </div>
+              <div class="substitution-box" id="substitutionBox" hidden>
+                <strong>Substitution details</strong>
+                <div class="sub-fields">
+                  <select id="subProduct" aria-label="Substitute product">
+                    <option value="">
+                      Select an in-stock substitute
+                    </option></select
+                  ><select id="subVariant" aria-label="Substitute variant">
+                    <option value="">Select variant</option></select
+                  ><input
+                    id="subQty"
+                    type="number"
+                    min="1"
+                    value="1"
+                    placeholder="Qty"
+                  /><input
+                    id="subPrice"
+                    type="number"
+                    min="0"
+                    placeholder="Unit price (₦)"
+                  />
+                </div>
+                <small
+                  >Customer must approve the proposed substitute before the
+                  order is finalised.</small
+                >
+              </div>
+              <div class="review-note">
+                <span>ⓘ</span> No stock is deducted at this review stage. Stock
+                is temporarily reserved only when you issue the offer.
+              </div>
+            </article>
+            <article class="panel change-request-panel">
+              <div class="section-title">
+                <div>
+                  <h2>Customer change request</h2>
+                  <small
+                    >Review a request before preparing a revised offer.</small
+                  >
+                </div>
+                <span class="pill pending" id="changeRequestStatus"
+                  >Pending review</span
+                >
+              </div>
+              <div class="change-request-summary">
+                <strong>No change request selected</strong>
+                <p>No customer change request is selected.</p>
+                <small
+                  >Change request history will appear here when
+                  connected.</small
+                >
+              </div>
+              <div class="change-request-actions">
+                <button class="secondary" id="rejectChangeRequest">
+                  Reject request</button
+                ><button class="primary" id="approveChangeRequest">
+                  Approve request
+                </button>
+              </div>
+              <div
+                id="changeRequestDecision"
+                class="change-request-decision"
+                hidden
+              ></div>
+              <div class="offer-history" id="offerHistory">
+                <strong>Offer history</strong>
+                <p>No revised offers have been issued.</p>
+              </div>
+            </article>
+            <article class="panel offer-panel">
+              <div class="section-title">
+                <div>
+                  <h2>Offer to customer</h2>
+                  <small>Review the proposed order total before sending.</small>
+                </div>
+              </div>
+              <div class="offer-row">
+                <span>Accepted items subtotal</span
+                ><strong id="subtotal">₦0</strong>
+              </div>
+              <div class="offer-row">
+                <span>Delivery fee</span>
+                <div class="fee-input">
+                  <span>₦</span
+                  ><input id="deliveryFee" type="number" value="0" min="0" />
+                </div>
+              </div>
+              <div class="offer-row total">
+                <span>Proposed total</span><strong id="grandTotal">₦0</strong>
+              </div>
+              <div class="offer-meta">
+                <div>
+                  <label>Offer expires after</label><strong>24 hours</strong>
+                </div>
+                <div>
+                  <label>Customer response</label
+                  ><strong>Website account or secure WhatsApp link</strong>
+                </div>
+              </div>
+              <div class="offer-actions">
+                <button class="secondary" id="saveDraft">Save draft</button
+                ><button class="primary" id="issueOffer">Issue offer →</button>
+              </div>
+              <div id="offerResponsePanel" class="offer-response-panel" hidden>
+                <strong id="offerResponseTitle">Offer status</strong>
+                <p id="offerResponseText"></p>
+                <div class="offer-response-actions">
+                  <button class="secondary" id="declineCustomerOffer">
+                    Mark declined</button
+                  ><button class="primary" id="acceptCustomerOffer">
+                    Mark accepted
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+          <aside class="review-side">
+            <article class="panel side-card">
+              <h3>Order summary</h3>
+              <div class="summary-line">
+                <span>Order reference</span><b>No order selected</b>
+              </div>
+              <div class="summary-line"><span>Submitted</span><b>—</b></div>
+              <div class="summary-line">
+                <span>Requested date</span><b>—</b>
+              </div>
+              <div class="summary-line"><span>Order channel</span><b>—</b></div>
+              <div class="summary-line">
+                <span>Assigned operator</span><b>—</b>
+              </div>
+            </article>
+            <article class="panel side-card">
+              <h3>Review checklist</h3>
+              <div class="check-row">
+                <span>○</span> Customer details checked
+              </div>
+              <div class="check-row">
+                <span>○</span> Requested quantities reviewed
+              </div>
+              <div class="check-row">
+                <span>○</span> Stock revalidated on offer issue
+              </div>
+              <div class="check-row">
+                <span>○</span> Customer acceptance pending
+              </div>
+              <p class="side-hint">
+                The customer has 24 hours to accept or decline an issued offer.
+                Any reservation is released if the offer expires or is declined.
+              </p>
+            </article>
+            <article class="panel side-card">
+              <h3>Operator note</h3>
+              <textarea
+                id="operatorNote"
+                rows="3"
+                placeholder="Add an internal note for this order…"
+              ></textarea
+              ><small>Visible to authorised staff only.</small>
+            </article>
+          </aside>
+        </div>
+        <footer>
+          © 2026 Froventa. All rights reserved.
+        </footer>
+      </section>
+
+      <section id="productsPage" hidden>
+        <div class="heading">
+          <div>
+            <small>CATALOGUE / PRODUCT MANAGEMENT</small>
+            <h1>Products & Catalogue</h1>
+            <p>
+              Manage customer-facing products, variants, pricing and
+              availability.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <button class="secondary" id="manageCategories">
+              Manage categories</button
+            ><button class="primary" id="addProduct">＋ Add product</button>
+          </div>
+        </div>
+        <div class="order-kpis product-kpis">
+          <article>
+            <small>Published products</small><b id="productTotal">0</b
+            ><span>Across Creamery & Café</span>
+          </article>
+          <article>
+            <small>Active variants</small><b>0</b
+            ><span>Customer-selectable options</span>
+          </article>
+          <article>
+            <small>Draft products</small><b>0</b
+            ><span>Not visible to customers</span>
+          </article>
+          <article>
+            <small>Needs attention</small><b>0</b
+            ><span class="orange-text">Missing image or price</span>
+          </article>
+        </div>
+        <article class="panel product-workspace">
+          <div class="product-toolbar">
+            <div class="product-tabs">
+              <button class="selected" data-product-filter="All">
+                All products <b>0</b></button
+              ><button data-product-filter="Published">
+                Published <b>0</b></button
+              ><button data-product-filter="Draft">Drafts <b>0</b></button
+              ><button data-product-filter="Archived">Archived</button>
+            </div>
+            <div class="product-filters">
+              <input
+                id="productSearch"
+                type="search"
+                placeholder="Search product name or SKU…"
+              /><select id="productCategory">
+                <option value="All">All categories</option></select
+              ><select id="productStatus">
+                <option value="All">All availability</option>
+                <option>Available</option>
+                <option>Unavailable</option>
+              </select>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table id="productsTable">
+              <thead>
+                <tr>
+                  <th>PRODUCT</th>
+                  <th>CATEGORY</th>
+                  <th>VARIANTS</th>
+                  <th>PRICE RANGE</th>
+                  <th>AVAILABILITY</th>
+                  <th>STATUS</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="table-bottom">
+            <span id="productCount">Showing 0 products</span
+            >
+          </div>
+        </article>
+        <div class="catalogue-note">
+          <b>Catalogue rules</b
+          ><span
+            >Products share descriptions and media; each variant keeps its own
+            price, cost, SKU and availability. Supplies and Equipment listings
+            are managed separately and are not included in this Creamery
+            inventory.</span
+          >
+        </div>
+        <footer>© 2026 Froventa. All rights reserved.</footer>
+      </section>
+
+      <section id="inventoryPage" hidden>
+        <div class="heading">
+          <div>
+            <small>INVENTORY / STOCK CONTROL</small>
+            <h1>Inventory & Purchases</h1>
+            <p>
+              Track received stock, current quantities, adjustments and every
+              stock movement.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <button class="secondary" id="newAdjustment">
+              ＋ Stock adjustment</button
+            ><button class="primary" id="newPurchase">＋ New Stock In</button>
+          </div>
+        </div>
+        <div class="order-kpis product-kpis">
+          <article>
+            <small>Tracked variants</small><b id="trackedVariants">0</b
+            ><span>Creamery & Café stock</span>
+          </article>
+          <article>
+            <small>Low stock</small><b id="lowStockCount">0</b
+            ><span class="orange-text">At or below minimum</span>
+          </article>
+          <article>
+            <small>Out of stock</small><b id="outStockCount">0</b
+            ><span>Not available to order</span>
+          </article>
+          <article>
+            <small>Stock value</small><b id="stockValue">₦0</b
+            ><span>Latest purchase cost</span>
+          </article>
+          <article>
+            <small>Negative stock</small><b id="negativeStockCount">0</b
+            ><span class="orange-text">Confirmed preorder backorders</span>
+          </article>
+        </div>
+        <article class="panel product-workspace">
+          <div class="product-toolbar">
+            <div class="product-tabs inventory-tabs">
+              <button class="selected" data-inventory-tab="Current Stock">
+                Current Stock</button
+              ><button data-inventory-tab="Purchases">
+                Stock In / Purchases</button
+              ><button data-inventory-tab="Adjustments">Adjustments</button
+              ><button data-inventory-tab="Movements">Movement History</button
+              ><button data-inventory-tab="Reservations">Reservations</button
+              ><button data-inventory-tab="Reconciliation">
+                Reconciliation
+              </button>
+            </div>
+            <div class="product-filters">
+              <input
+                id="inventorySearch"
+                type="search"
+                placeholder="Search product or variant…"
+              /><select id="inventoryStockFilter">
+                <option value="All">All stock levels</option>
+                <option>Low stock</option>
+                <option>Out of stock</option>
+                <option>Negative stock</option>
+              </select>
+            </div>
+          </div>
+          <div id="stockPanel" class="inventory-panel">
+            <div class="tablewrap">
+              <table id="stockTable">
+                <thead>
+                  <tr>
+                    <th>PRODUCT / VARIANT</th>
+                    <th>PRODUCT ID</th>
+                    <th>ON HAND</th>
+                    <th>RESERVED</th>
+                    <th>AVAILABLE</th>
+                    <th>MIN. STOCK</th>
+                    <th>UNIT COST</th>
+                    <th>STOCK VALUE</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="table-bottom">
+              <span id="stockCount">Showing 0 stock records</span
+              ><span>Admin can edit minimum stock</span>
+            </div>
+          </div>
+          <div id="purchasePanel" class="inventory-panel" hidden>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>REFERENCE</th>
+                    <th>DATE</th>
+                    <th>ITEMS</th>
+                    <th>SUPPLIER / SOURCE</th>
+                    <th>TOTAL COST</th>
+                    <th>STATUS</th>
+                    <th>ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody id="purchaseRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="adjustmentPanel" class="inventory-panel" hidden>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>DATE</th>
+                    <th>PRODUCT / VARIANT</th>
+                    <th>CHANGE</th>
+                    <th>REASON</th>
+                    <th>RECORDED BY</th>
+                  </tr>
+                </thead>
+                <tbody id="adjustmentRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="movementPanel" class="inventory-panel" hidden>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>DATE / TIME</th>
+                    <th>PRODUCT / VARIANT</th>
+                    <th>MOVEMENT</th>
+                    <th>QTY</th>
+                    <th>PREVIOUS</th>
+                    <th>NEW BALANCE</th>
+                    <th>REFERENCE</th>
+                  </tr>
+                </thead>
+                <tbody id="movementRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="reservationPanel" class="inventory-panel" hidden>
+            <div class="reservation-create">
+              <div class="form-grid">
+                <label
+                  >Order reference<input
+                    id="reservationOrderRef"
+                    placeholder="Enter order reference"
+                /></label>
+                <label
+                  >Product / variant<select id="reservationProduct"></select
+                ></label>
+                <label
+                  >Quantity<input
+                    id="reservationQty"
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="Quantity" /></label
+                ><label class="backorder-check"
+                  ><input id="reservationBackorder" type="checkbox" /> Confirmed
+                  preorder backorder</label
+                >
+                <div class="form-actions">
+                  <button class="primary" id="createReservation" type="button">
+                    Reserve stock
+                  </button>
+                </div>
+              </div>
+              <p class="muted-inline">
+                Reserve only when an offer is issued. Fulfil when the customer
+                accepts; release when the offer is declined or expires.
+              </p>
+            </div>
+            <div class="tablewrap reservation-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ORDER</th>
+                    <th>PRODUCT / VARIANT</th>
+                    <th>QTY</th>
+                    <th>RESERVED ON</th>
+                    <th>STATUS</th>
+                    <th>ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody id="reservationRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="reconciliationPanel" class="inventory-panel" hidden>
+            <div class="section-title">
+              <div>
+                <h2>Inventory reconciliation</h2>
+                <small>Review balances, reservations and cost records.</small>
+              </div>
+              <div class="heading-actions">
+                <button
+                  class="secondary icon-only-button"
+                  id="exportInventoryAudit"
+                  type="button"
+                  aria-label="Export inventory audit CSV"
+                  title="Export inventory audit CSV"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path
+                      d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v3h16v-3"
+                    />
+                  </svg></button
+                ><button
+                  class="secondary icon-only-button"
+                  id="exportInventoryBackup"
+                  type="button"
+                  aria-label="Download inventory backup"
+                  title="Download inventory backup"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path
+                      d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v3h16v-3"
+                    />
+                  </svg></button
+                ><label
+                  class="secondary file-button"
+                  for="importInventoryBackup"
+                  >Import backup</label
+                ><input
+                  id="importInventoryBackup"
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                /><button
+                  class="danger"
+                  id="clearInventoryLocalData"
+                  type="button"
+                >
+                  Delete local inventory data
+                </button>
+              </div>
+            </div>
+            <div class="order-kpis product-kpis">
+              <article>
+                <small>Physical stock</small><b id="reconPhysical">0</b>
+              </article>
+              <article>
+                <small>Reserved units</small><b id="reconReserved">0</b>
+              </article>
+              <article>
+                <small>Available units</small><b id="reconAvailable">0</b>
+              </article>
+              <article>
+                <small>Exceptions</small><b id="reconExceptions">0</b>
+              </article>
+            </div>
+            <div class="tablewrap reconciliation-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>PRODUCT / VARIANT</th>
+                    <th>ON HAND</th>
+                    <th>RESERVED</th>
+                    <th>AVAILABLE</th>
+                    <th>LATEST COST</th>
+                    <th>STOCK VALUE</th>
+                    <th>REVIEW</th>
+                  </tr>
+                </thead>
+                <tbody id="reconciliationRows"></tbody>
+              </table>
+            </div>
+            <p class="muted-inline">
+              Historical purchase costs remain attached to their purchase
+              records. Current stock valuation uses the latest received purchase
+              cost. Export a backup before clearing local data.
+            </p>
+          </div>
+        </article>
+        <div class="catalogue-note">
+          <b>Inventory rules</b
+          ><span
+            >Only received purchases increase stock. Adjustments require a
+            reason. Reserved quantities are excluded from available stock.
+            Production and ingredient consumption are not managed here.</span
+          >
+        </div>
+        <footer>© 2026 Froventa. All rights reserved.</footer>
+      </section>
+      <section id="stockInPage" hidden>
+        <div class="heading">
+          <div>
+            <small>INVENTORY / STOCK CONTROL / NEW TRANSACTION</small>
+            <h1>New Stock In</h1>
+            <p>
+              Add multiple products to one stock-in transaction, review the
+              purchase and confirm when ready.
+            </p>
+          </div>
+          <button class="secondary" id="cancelStockInTop">
+            ← Back to Inventory
+          </button>
+        </div>
+        <div class="stockin-layout">
+          <div class="stockin-main">
+            <article class="panel stockin-add-panel">
+              <div class="section-title">
+                <div>
+                  <h2>Add products</h2>
+                  <small
+                    >Search and select a product variant, then enter its
+                    quantity and prices.</small
+                  >
+                </div>
+              </div>
+              <div class="stockin-product-grid">
+                <label class="stockin-search"
+                >Product / variant<select id="stockInProduct">
+                    <option value="" selected disabled>No products or stock records available</option>
+                  </select></label
+                >
+                <label
+                  >Quantity<input
+                    id="stockInQty"
+                    type="number"
+                    min="1"
+                    placeholder="e.g. 10"
+                /></label>
+                <label
+                  >Unit Cost (₦)<input
+                    id="stockInCost"
+                    type="number"
+                    min="0"
+                    placeholder="Purchase cost"
+                /></label>
+                <label
+                  >Selling Price (₦)<input
+                    id="stockInSelling"
+                    type="number"
+                    min="0"
+                    placeholder="Selling price"
+                /></label>
+              </div>
+              <div class="stockin-add-actions">
+                <small
+                  >Prices are prefilled from the saved product variant. You can
+                  adjust them for this stock-in.</small
+                ><button class="primary" id="addStockInItem">
+                  ＋ Add to Stock In
+                </button>
+              </div>
+            </article>
+            <article class="panel stockin-review-panel">
+              <div class="section-title">
+                <div>
+                  <h2>Stock In items</h2>
+                  <small id="stockInItemCount">No items added yet</small>
+                </div>
+                <span class="draft-tag">Not yet saved</span>
+              </div>
+              <div class="tablewrap">
+                <table class="stockin-table">
+                  <thead>
+                    <tr>
+                      <th>PRODUCT / VARIANT</th>
+                      <th>QUANTITY</th>
+                      <th>UNIT COST</th>
+                      <th>SELLING PRICE</th>
+                      <th>LINE TOTAL</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="stockInItems">
+                    <tr class="empty-stockin">
+                      <td colspan="6">
+                        Your selected products will appear here. Add the first
+                        item above.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+          <aside class="stockin-side">
+            <article class="panel">
+              <h2>Purchase details</h2>
+              <label
+                >Supplier / source<input
+                  id="stockInSupplier"
+                  placeholder="Supplier name" /></label
+              ><label
+                >Purchase date<input
+                  id="stockInDate"
+                  type="date"
+                  value="2026-12-03" /></label
+              ><label
+                >Invoice / reference <small>(Optional)</small
+                ><input
+                  id="stockInInvoice"
+                  placeholder="Supplier invoice number" /></label
+              ><label
+                >Note <small>(Optional)</small
+                ><textarea
+                  id="stockInNote"
+                  rows="3"
+                  placeholder="Additional purchase details"
+                ></textarea>
+              </label>
+            </article>
+            <article class="panel stockin-total-panel">
+              <h2>Purchase summary</h2>
+              <div class="stockin-total-line">
+                <span>Products</span><b id="stockInProductsTotal">0</b>
+              </div>
+              <div class="stockin-total-line">
+                <span>Total quantity</span><b id="stockInQtyTotal">0</b>
+              </div>
+              <div class="stockin-total-line grand">
+                <span>Total purchase cost</span
+                ><strong id="stockInGrandTotal">₦0</strong>
+              </div>
+              <p class="form-hint">
+                Stock will not change until you confirm this Stock In
+                transaction.
+              </p>
+              <button class="secondary stockin-confirm" id="saveStockInDraft">
+                Save as Draft</button
+              ><button class="primary stockin-confirm" id="confirmStockIn">
+                Receive &amp; Update Stock</button
+              ><button class="secondary stockin-cancel" id="cancelStockIn">
+                Close
+              </button>
+            </article>
+          </aside>
+        </div>
+        <footer>© 2026 Froventa. All rights reserved.</footer>
+      </section>
+
+      <div class="modal-backdrop" id="adjustmentModal" hidden>
+        <div class="product-modal">
+          <div class="modal-head">
+            <div>
+              <small>INVENTORY / STOCK CONTROL</small>
+              <h2>Stock adjustment</h2>
+            </div>
+            <button class="close-modal" id="closeAdjustment">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label class="wide"
+                >Product / variant<select id="adjustProduct">
+                  <option value="" selected disabled>No stock records available</option>
+                </select></label
+              ><label
+                >Adjustment type<select id="adjustType">
+                  <option value="add">Increase stock</option>
+                  <option value="subtract">Reduce stock</option>
+                </select></label
+              ><label
+                >Quantity<input
+                  id="adjustQty"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 1" /></label
+              ><label class="wide"
+                >Reason / note<input
+                  id="adjustReason"
+                  placeholder="Required — explain this adjustment"
+              /></label>
+            </div>
+            <p class="form-hint">
+              Every adjustment records the previous balance, new balance and
+              reason.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelAdjustment">Cancel</button
+            ><button class="primary" id="saveAdjustment">
+              Save adjustment
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-backdrop" id="categoryModal" hidden>
+        <div class="product-modal category-modal">
+          <div class="modal-head">
+            <div>
+              <small>CATALOGUE SETTINGS</small>
+              <h2>Manage product categories</h2>
+            </div>
+            <button class="close-modal" id="closeCategories">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="form-hint">
+              Categories are created and maintained by an administrator.
+              Products can only be assigned to an active category.
+            </p>
+            <div class="category-create">
+              <label
+                >New category name<input
+                  id="newCategoryName"
+                  placeholder="e.g. Frozen Desserts" /></label
+              ><button class="primary" id="createCategory">
+                ＋ Create category
+              </button>
+            </div>
+            <div class="category-list" id="categoryList"></div>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="doneCategories">Done</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-backdrop" id="productModal" hidden>
+        <div class="product-modal">
+          <div class="modal-head">
+            <div>
+              <small>PRODUCT DETAILS</small>
+              <h2 id="modalTitle">Add product</h2>
+            </div>
+            <button class="close-modal" id="closeProduct">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label
+                >Product name<input
+                  id="pName"
+                  placeholder="Enter product name" /></label
+              ><label>Category<select id="pCategory"></select></label
+              ><label class="wide"
+                >Description<textarea
+                  id="pDescription"
+                  rows="2"
+                  placeholder="Describe the product for customers…"
+                ></textarea></label
+              ><label>Product ID<input id="pId" readonly /></label
+              ><label
+                >Product code / SKU<input
+                  id="pSku"
+                  placeholder="Optional internal SKU" /></label
+              ><label
+                >Publication status<select id="pPublish">
+                  <option>Draft</option>
+                  <option>Published</option>
+                </select></label
+              >
+            </div>
+            <div class="media-upload">
+              <div>
+                <strong>Product front image</strong
+                ><small
+                  >Required before publishing. Additional angles are
+                  optional.</small
+                >
+              </div>
+              <label class="upload-btn"
+                >＋ Choose image<input
+                  id="pImage"
+                  type="file"
+                  accept="image/*"
+                  hidden /></label
+              ><span id="imageName">No image selected</span>
+            </div>
+            <div class="variant-head">
+              <div>
+                <strong>Product variants</strong
+                ><small>Each variant has its own price, cost and SKU.</small>
+              </div>
+              <button class="secondary" id="addVariant">＋ Add variant</button>
+            </div>
+            <div class="variant-table-wrap">
+              <table class="variant-table">
+                <thead>
+                  <tr>
+                    <th>Size / measurement</th>
+                    <th>Selling price (₦)</th>
+                    <th>Unit cost (₦)</th>
+                    <th>SKU</th>
+                    <th>Availability</th>
+                    <th>Allow pre-order</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="variantRows">
+                  <tr>
+                    <td><input placeholder="e.g. 1 L tub" /></td>
+                    <td><input type="number" min="0" placeholder="" /></td>
+                    <td><input type="number" min="0" placeholder="" /></td>
+                    <td><input placeholder="Enter SKU" /></td>
+                    <td>
+                      <select aria-label="Variant availability">
+                        <option>Available</option>
+                        <option>Unavailable</option>
+                      </select>
+                    </td>
+                    <td>
+                      <label class="variant-preorder-toggle">
+                        <input type="checkbox" /> Enabled
+                      </label>
+                    </td>
+                    <td>
+                      <button class="remove-variant" title="Remove">×</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="form-hint">
+              Stock quantities are managed in Inventory & Purchases, by variant.
+              Saving here does not create stock.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelProduct">Cancel</button
+            ><button class="primary" id="saveProduct">Save product</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="customersPage" hidden>
+        <div class="heading">
+          <div>
+            <small>OPERATIONS / CUSTOMER RELATIONSHIPS</small>
+            <h1>Customers</h1>
+            <p>
+              Manage customer profiles and understand their order and payment
+              history.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <button
+              class="secondary icon-only-button"
+              id="exportCustomers"
+              type="button"
+              aria-label="Export customers"
+              title="Export customers"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v3h16v-3" />
+              </svg></button
+            ><button class="primary" id="addCustomer">＋ Add customer</button>
+          </div>
+        </div>
+        <div class="order-kpis customer-kpis">
+          <article>
+            <small>Total customers</small><b id="customerTotal">0</b
+            ><span>Registered and recorded customers</span>
+          </article>
+          <article>
+            <small>Repeat customers</small><b id="repeatCustomers">0</b
+            ><span class="green-text">More than one order</span>
+          </article>
+          <article>
+            <small>New this month</small><b id="newCustomers">0</b
+            ><span>December registrations</span>
+          </article>
+          <article>
+            <small>Customer orders</small><b id="customerOrders">0</b
+            ><span>Across all divisions</span>
+          </article>
+        </div>
+        <article class="panel order-workspace customer-workspace">
+          <div class="order-toolbar">
+            <div>
+              <h2>Customer directory</h2>
+              <small class="muted"
+                >Search by name, phone number or email address.</small
+              >
+            </div>
+            <div class="order-filters">
+              <input
+                id="customerSearch"
+                type="search"
+                placeholder="Search customers…"
+              /><select id="customerType">
+                <option value="All">All customers</option>
+                <option value="Repeat">Repeat customers</option>
+                <option value="New">New customers</option></select
+              ><select id="customerSort">
+                <option value="recent">Recently added</option>
+                <option value="name">Name A–Z</option>
+                <option value="orders">Most orders</option>
+              </select>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table id="customersTable">
+              <thead>
+                <tr>
+                  <th>CUSTOMER</th>
+                  <th>PHONE</th>
+                  <th>EMAIL</th>
+                  <th>ORDERS</th>
+                  <th>TOTAL SPEND</th>
+                  <th>LAST ORDER</th>
+                  <th>TYPE</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="table-bottom">
+            <span id="customerCount">Showing 0 customers</span
+          </div>
+        </article>
+        <footer>
+          © 2026 Froventa. All rights reserved.
+        </footer>
+      </section>
+      <div class="modal-backdrop" id="customerModal" hidden>
+        <div class="product-modal customer-modal">
+          <div class="modal-head">
+            <div>
+              <small>CUSTOMER PROFILE</small>
+              <h2 id="customerModalTitle">Add customer</h2>
+            </div>
+            <button class="close-modal" id="closeCustomer">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label
+                >Full name<input
+                  id="customerName"
+                  placeholder="Customer's full name" /></label
+              ><label
+                >Phone number<input
+                  id="customerPhone"
+                  type="tel"
+                  placeholder="Enter phone number" /></label
+              ><label
+                >Email address <small>(optional)</small
+                ><input
+                  id="customerEmail"
+                  type="email"
+                  placeholder="name@example.com" /></label
+              ><label
+                >Customer note <small>(internal, optional)</small
+                ><input id="customerNote" placeholder="Useful service note"
+              /></label>
+            </div>
+            <p class="form-hint">
+              Customer ID is generated automatically when saved. Do not store
+              payment credentials or sensitive personal information here.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelCustomer">Cancel</button
+            ><button class="primary" id="saveCustomer">Save customer</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-backdrop" id="customerDetailModal" hidden>
+        <div class="product-modal customer-detail-modal">
+          <div class="modal-head">
+            <div>
+              <small>CUSTOMER OVERVIEW</small>
+              <h2 id="customerDetailName">Customer</h2>
+            </div>
+            <button class="close-modal" id="closeCustomerDetail">×</button>
+          </div>
+          <div class="modal-body" id="customerDetailBody"></div>
+          <div class="modal-foot">
+            <button class="secondary" id="closeCustomerDetailBottom">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section id="paymentsPage" hidden>
+        <div class="heading">
+          <div>
+            <small>OPERATIONS / FINANCIAL CONTROL</small>
+            <h1>Payments</h1>
+            <p>
+              Record payments only after funds have been confirmed received.
+            </p>
+          </div>
+          <button class="primary" id="recordPayment">＋ Record payment</button>
+        </div>
+        <div class="order-kpis payment-kpis">
+          <article>
+            <small>Awaiting payment</small><b id="payAwaiting">₦0</b
+          </article>
+          <article>
+            <small>Partially paid</small><b id="payPartial">₦0</b
+            ><span>Outstanding balances</span>
+          </article>
+          <article>
+            <small>Verified payments today</small><b id="payVerify">0</b
+            ><span class="green-text">Recorded after receipt checks</span>
+          </article>
+          <article>
+            <small>Paid orders</small><b id="payPaid">0</b
+            ><span class="green-text">Payment verified</span>
+          </article>
+        </div>
+        <article class="panel payment-rules">
+          <div>
+            <h2>Payment rules</h2>
+            <small
+              >Customer payments are handled manually and verified by authorised
+              staff.</small
+            >
+          </div>
+          <div class="payment-rule-grid">
+            <span><b>Maximum 2</b><small>payments per order</small></span
+            ><span
+              class="first-payment-rule admin-payment-setting"
+              id="firstPaymentSetting"
+              hidden
+              ><b
+                ><input
+                  id="firstPaymentMinimum"
+                  type="number"
+                  min="1"
+                  max="99"
+                  value="65"
+                  disabled
+                  aria-label="First payment minimum percentage"
+                />% minimum</b
+              ><small>first payment · Admin setting</small
+              ><button
+                class="text-action"
+                id="editFirstPaymentMinimum"
+                type="button"
+              >
+                Edit
+              </button></span
+            ><span
+              ><b><span id="secondPaymentMaximum">35%</span> maximum</b
+              ><small>second / final payment · auto-adjusts</small></span
+            ><span><b>24 hours</b><small>first payment deadline</small></span>
+          </div>
+        </article>
+        <article class="panel order-workspace">
+          <div class="order-toolbar">
+            <div class="order-tabs">
+              <button class="selected" data-payfilter="All">All payments</button
+              ><button data-payfilter="Partially paid">Partially paid</button
+              ><button data-payfilter="Paid">Paid</button>
+            </div>
+            <div class="order-filters">
+              <input
+                id="paymentSearch"
+                type="search"
+                placeholder="Search order or customer…"
+              /><select id="paymentStatus">
+                <option>All statuses</option>
+                <option>Partially paid</option>
+                <option>Paid</option>
+                <option>Payment Expired</option>
+              </select>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table id="paymentsTable">
+              <thead>
+                <tr>
+                  <th>ORDER REF.</th>
+                  <th>CUSTOMER</th>
+                  <th>ORDER TOTAL</th>
+                  <th>PAID</th>
+                  <th>BALANCE</th>
+                  <th>PAYMENT STATUS</th>
+                  <th>LAST PAYMENT</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="table-bottom">
+            <span id="paymentCount">Showing 0 payment records</span
+            ><span class="form-hint"
+              >No payment records · no bank connection</span
+            >
+          </div>
+        </article>
+        <article
+          class="panel bank-accounts-panel"
+          id="bankAccountsPanel"
+          hidden
+        >
+          <div class="panelhead">
+            <div>
+              <h2>Customer payment accounts</h2>
+              <small
+                >Admin only · These active accounts appear in immediate WhatsApp
+                order messages.</small
+              >
+            </div>
+          </div>
+          <div class="bank-account-form">
+            <label
+              >Bank name<input
+                id="bankName"
+                placeholder="e.g. Access Bank" /></label
+            ><label
+              >Account name<input
+                id="bankAccountName"
+                placeholder="Account holder" /></label
+            ><label
+              >Account number<input
+                id="bankAccountNumber"
+                inputmode="numeric"
+                maxlength="20"
+                placeholder="Account number" /></label
+            ><button class="primary" id="addBankAccount" type="button">
+              ＋ Add account
+            </button>
+          </div>
+          <div id="bankAccountsList" class="bank-accounts-list">
+            <p class="form-hint">No payment accounts added yet.</p>
+          </div>
+        </article>
+        <article class="panel payment-audit">
+          <h2>Payment handling</h2>
+          <p>
+            Only record funds you have already confirmed in the actual bank
+            account or payment channel. A final confirmation prompt appears
+            before saving. Saved payment entries are immediately marked
+            Verified. No receipt upload is required.
+          </p>
+          <p id="paymentInstalmentPolicy">
+            <b>Instalments:</b> First payment minimum is 65% of the order total.
+            The second payment automatically adjusts to the remaining percentage
+            (currently 35% maximum). The remaining balance is due one day before
+            collection or delivery. Maximum two payments per order.
+          </p>
+        </article>
+        <footer>© 2026 Froventa. All rights reserved.</footer>
+      </section>
+
+      <div class="modal-backdrop" id="whatsAppOrderModal" hidden>
+        <div class="product-modal whatsapp-order-modal">
+          <div class="modal-head">
+            <div>
+              <small>ORDERS / CREATE ORDER</small>
+              <h2>Create Order</h2>
+            </div>
+            <button class="close-modal" id="closeWhatsAppOrder">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label
+                >Customer type<select id="orderCustomerType">
+                  <option value="existing">Existing customer</option>
+                  <option value="new">New customer</option>
+                </select></label
+              >
+              <label
+                >Communication route<select id="orderCommunication">
+                  <option value="whatsapp">
+                    WhatsApp message (existing customer)
+                  </option>
+                  <option value="invitation">
+                    Send account / offer link (new customer)
+                  </option>
+                </select></label
+              >
+              <label class="wide" id="existingCustomerField"
+                >Search customer<input
+                  id="orderCustomerSearch"
+                  list="orderCustomerOptions"
+                  placeholder="Start typing a customer name, phone or email" /><datalist
+                  id="orderCustomerOptions"
+                ></datalist
+              ></label>
+              <label id="newCustomerNameField" hidden
+                >Customer name<input
+                  id="waCustomerName"
+                  placeholder="Customer full name"
+              /></label>
+              <label id="customerPhoneField"
+                >WhatsApp number<input
+                  id="waCustomerPhone"
+                  type="tel"
+                  placeholder="Enter phone number"
+              /></label>
+              <label id="customerEmailField" hidden
+                >Email address<input
+                  id="orderCustomerEmail"
+                  type="email"
+                  placeholder="Customer email address"
+              /></label>
+              <label
+                >Division<select id="orderDivision">
+                  <option>Creamery & Café</option>
+                  <option>Supplies</option>
+                  <option>Equipment</option>
+                </select></label
+              >
+              <label
+                >Requested date<input id="waRequestedDate" type="date"
+              /></label>
+              <label
+                >Fulfilment<select id="waFulfilment">
+                  <option>Pickup</option>
+                  <option>Delivery</option>
+                </select></label
+              >
+              <label class="wide"
+                >Order note <small>(optional)</small
+                ><textarea
+                  id="waOrderNote"
+                  rows="2"
+                  placeholder="Customer instructions"
+                ></textarea>
+              </label>
+            </div>
+            <div class="wa-item-builder">
+              <div class="variant-head">
+                <div>
+                  <strong>Order items</strong
+                  ><small
+                    >Select products and variants from available
+                    inventory.</small
+                  >
+                </div>
+              </div>
+              <div class="form-grid">
+                <label class="wide"
+                  >Available product / variant<select
+                    id="waProductVariant"
+                  ></select></label
+                ><label
+                  >Quantity<input
+                    id="waItemQty"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value="1"
+                /></label>
+                <div class="wa-add-wrap">
+                  <button class="secondary" id="waAddItem" type="button">
+                    ＋ Add item
+                  </button>
+                </div>
+              </div>
+              <div class="tablewrap wa-items-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ITEM</th>
+                      <th>AVAILABLE</th>
+                      <th>QTY</th>
+                      <th>PRICE</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="waOrderItems">
+                    <tr>
+                      <td colspan="5" class="empty-state">
+                        No items added yet.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="wa-order-total">
+                <span>Order total</span><strong id="waOrderTotal">₦0</strong>
+              </div>
+            </div>
+            <p class="form-hint" id="createOrderHint">
+              Existing customers receive a WhatsApp message. New customers
+              receive an invitation link to create an account and review the
+              preorder. Customer acceptance is required.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelWhatsAppOrder">Cancel</button
+            ><button class="primary" id="saveWhatsAppOrder">
+              Create Order &amp; Send
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-backdrop" id="paymentModal" hidden>
+        <div class="product-modal">
+          <div class="modal-head">
+            <div>
+              <small>PAYMENT MANAGEMENT</small>
+              <h2 id="paymentModalTitle">Record customer payment</h2>
+            </div>
+            <button class="close-modal" id="closePayment">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label
+                >Order reference<select id="paymentOrder">
+                  <option value="">Select an order</option>
+                </select></label
+              ><label
+                >Payment stage<select id="paymentStage">
+                  <option value="1">First payment</option>
+                  <option value="2">Second / final payment</option>
+                </select></label
+              ><label
+                >Order total (₦)<input id="paymentOrderTotal" readonly /></label
+              ><label
+                >Previously verified (₦)<input
+                  id="paymentPrevious"
+                  readonly /></label
+              ><label
+                >Amount received (₦)<input
+                  id="paymentAmount"
+                  type="number"
+                  min="1"
+                  placeholder="Amount received" /></label
+              ><label
+                >Payment method<select id="paymentMethod">
+                  <option>Bank transfer</option>
+                  <option>Cash</option>
+                  <option>POS</option>
+                  <option>Other</option>
+                </select></label
+              ><label
+                >Transaction reference<input
+                  id="paymentReference"
+                  placeholder="Required transaction reference" /></label
+              ><label
+                >Payment date/time<input id="paymentDate" type="datetime-local"
+              /></label>
+            </div>
+            <p class="form-hint" id="paymentValidation">
+              Enter payment details. First payment must be at least 65% of the
+              order total.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelPayment">Cancel</button
+            ><button class="primary" id="savePayment">
+              Continue to confirmation
+            </button>
+          </div>
+        </div>
+      </div>
+      <div
+        class="modal-backdrop confirm-backdrop"
+        id="paymentConfirmModal"
+        hidden
+      >
+        <div
+          class="confirm-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="paymentConfirmTitle"
+        >
+          <div class="confirm-icon">!</div>
+          <h2 id="paymentConfirmTitle">Confirm payment receipt</h2>
+          <p class="confirm-lead">
+            Before saving, make sure you have checked the actual bank account or
+            payment channel and confirmed that the funds have been received.
+          </p>
+          <div class="confirm-summary" id="paymentConfirmSummary"></div>
+          <label class="confirm-check"
+            ><input type="checkbox" id="paymentReceiptConfirmed" /><span
+              ><strong
+                >I confirm that I have verified receipt of these funds.</strong
+              ><small
+                >I understand this payment will be saved immediately as Verified
+                and the order balance will be updated.</small
+              ></span
+            ></label
+          >
+          <div class="confirm-actions">
+            <button class="secondary" id="cancelPaymentConfirm">Go back</button
+            ><button class="primary" id="confirmPaymentSave" disabled>
+              Confirm &amp; Save Payment
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section id="academyPage" hidden>
+        <div class="heading">
+          <div>
+            <small>DIVISIONS / FROVENTA ACADEMY</small>
+            <h1>Academy</h1>
+            <p>
+              Manage training applications, programme details, schedules and
+              completion records.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <button
+              class="secondary icon-only-button"
+              id="academyExport"
+              type="button"
+              aria-label="Export Academy applications"
+              title="Export Academy applications"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v3h16v-3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="order-kpis academy-kpis">
+          <article>
+            <small>New applications</small><b id="academyNew">0</b
+            ><span class="orange-text">Awaiting review</span>
+          </article>
+          <article>
+            <small>Under review</small><b id="academyReview">0</b
+            ><span>Being assessed</span>
+          </article>
+          <article>
+            <small>Scheduled / in progress</small><b id="academyScheduled">0</b
+            ><span class="green-text">Training pipeline</span>
+          </article>
+          <article>
+            <small>Completed</small><b id="academyCompleted">0</b
+            ><span>Certificate eligible</span>
+          </article>
+        </div>
+        <div class="academy-tabs">
+          <button class="selected" data-academy-tab="applications">
+            Applications</button
+          ><button data-academy-tab="programmes">Programmes & settings</button>
+        </div>
+        <div id="academyApplications" class="academy-pane">
+          <article class="panel order-workspace academy-workspace">
+            <div class="order-toolbar">
+              <div>
+                <h2>Training applications</h2>
+                <small class="muted"
+                  >Applications submitted by guests; no customer account is
+                  required.</small
+                >
+              </div>
+              <div class="order-filters">
+                <input
+                  id="academySearch"
+                  type="search"
+                  placeholder="Search applicant or phone…"
+                /><select id="academyStatusFilter">
+                  <option>All statuses</option>
+                  <option>New Application</option>
+                  <option>Under Review</option>
+                  <option>Contacted</option>
+                  <option>Accepted</option>
+                  <option>Awaiting Payment</option>
+                  <option>Payment Confirmed</option>
+                  <option>Schedule Pending</option>
+                  <option>Scheduled</option>
+                  <option>In Progress</option>
+                  <option>Completed</option>
+                  <option>Rejected</option>
+                  <option>Cancelled</option></select
+                ><select id="academyProgrammeFilter">
+                  <option>All programmes</option>
+                  <option>Ice Cream Production Training</option>
+                  <option>Drinks Production Training</option>
+                </select>
+              </div>
+            </div>
+            <div class="tablewrap">
+              <table id="academyApplicationsTable">
+                <thead>
+                  <tr>
+                    <th>APPLICANT</th>
+                    <th>PROGRAMME</th>
+                    <th>FORMAT</th>
+                    <th>APPLIED</th>
+                    <th>PREFERRED DATE</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="table-bottom">
+              <span id="academyCount">Showing 0 applications</span
+            </div>
+          </article>
+        </div>
+        <div id="academyProgrammes" class="academy-pane" hidden>
+          <div class="panel academy-programme-toolbar">
+            <div>
+              <h2>Training programmes</h2>
+              <p>Create, edit, publish or remove Academy programmes.</p>
+            </div>
+            <button class="primary" id="createAcademyProgramme">
+              ＋ Create programme
+            </button>
+          </div>
+          <div class="academy-programme-grid" id="academyProgrammeGrid"></div>
+          <article class="panel academy-admin-note">
+            <div>
+              <h2>Programme configuration</h2>
+              <p>
+                Set each programme's fixed duration, public fee display, payment
+                option and application terms. Duration is shown as a badge on
+                the public programme card.
+              </p>
+            </div>
+            <span class="admin-only-label">ADMIN ONLY</span>
+          </article>
+        </div>
+        <footer>
+          © 2026 Froventa. All rights reserved.
+        </footer>
+      </section>
+      <div class="modal-backdrop" id="academyApplicationModal" hidden>
+        <div class="product-modal academy-modal">
+          <div class="modal-head">
+            <div>
+              <small>ACADEMY APPLICATION</small>
+              <h2 id="academyApplicantTitle">Review application</h2>
+            </div>
+            <button class="close-modal" id="closeAcademyApplication">×</button>
+          </div>
+          <div class="modal-body">
+            <div
+              class="customer-detail-grid"
+              id="academyApplicantDetails"
+            ></div>
+            <div class="form-grid academy-review-fields">
+              <label
+                >Application status<select id="academyApplicationStatus">
+                  <option>New Application</option>
+                  <option>Under Review</option>
+                  <option>Contacted</option>
+                  <option>Accepted</option>
+                  <option>Awaiting Payment</option>
+                  <option>Payment Confirmed</option>
+                  <option>Schedule Pending</option>
+                  <option>Scheduled</option>
+                  <option>In Progress</option>
+                  <option>Completed</option>
+                  <option>Rejected</option>
+                  <option>Cancelled</option>
+                </select></label
+              ><label
+                >Preferred training date<input
+                  id="academyPreferredDate"
+                  type="text"
+                  readonly /></label
+              ><label class="wide"
+                >Internal note<textarea
+                  id="academyInternalNote"
+                  rows="2"
+                  placeholder="Add an internal follow-up note…"
+                ></textarea>
+              </label>
+            </div>
+            <p class="form-hint" id="academyTermsNote">
+              Accepted programme terms are retained with the application.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelAcademyApplication">
+              Close</button
+            ><button class="primary" id="saveAcademyApplication">
+              Save application
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-backdrop" id="academyProgrammeModal" hidden>
+        <div class="product-modal academy-modal">
+          <div class="modal-head">
+            <div>
+              <small>PROGRAMME SETTINGS / ADMIN</small>
+              <h2 id="academyProgrammeTitle">Edit programme</h2>
+            </div>
+            <button class="close-modal" id="closeAcademyProgramme">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label
+                >Programme name<input
+                  id="academyProgrammeName"
+                  placeholder="Enter programme name" /></label
+              ><label class="wide"
+                >Programme description<input
+                  id="academyProgrammeDescription"
+                  placeholder="Short public description" /></label
+              ><label
+                >Fixed duration<input
+                  id="academyProgrammeDuration"
+                  placeholder="e.g. 4 days" /></label
+              ><label
+                >Fee display<select id="academyFeeMode">
+                  <option value="Fixed fee">Fixed fee</option>
+                  <option value="Quotation">Quotation-based</option>
+                </select></label
+              ><label
+                >Public fee (₦)<input
+                  id="academyFeeAmount"
+                  type="number"
+                  min="0"
+                  placeholder="Enter amount" /></label
+              ><label
+                >Payment option<select id="academyPaymentOption">
+                  <option>Full payment</option>
+                  <option>Registration deposit</option>
+                  <option>Full payment or registration deposit</option>
+                </select></label
+              ><label
+                >Deposit amount / percentage<input
+                  id="academyDeposit"
+                  placeholder="Set amount or percentage" /></label
+              ><label
+                >Balance deadline<select id="academyBalanceDeadline">
+                  <option>Before training begins</option>
+                  <option>On confirmed training date</option>
+                  <option>Custom arrangement</option>
+                </select></label
+              ><label
+                >Publication<select id="academyPublication">
+                  <option>Published</option>
+                  <option>Draft</option>
+                  <option>Unpublished</option>
+                </select></label
+              ><label class="wide"
+                >Programme terms & conditions<textarea
+                  id="academyTerms"
+                  rows="4"
+                  placeholder="Enter the terms applicants must accept…"
+                ></textarea>
+              </label>
+            </div>
+            <p class="form-hint">
+              Duration is fixed for each programme and displayed publicly.
+              Saving a new terms version will not rewrite terms already accepted
+              by existing applicants.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelAcademyProgramme">Cancel</button
+            ><button class="primary" id="saveAcademyProgramme">
+              Save programme
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section id="deliveryPage" hidden>
+        <div class="heading">
+          <div>
+            <small>OPERATIONS</small>
+            <h1>Delivery & Pickup</h1>
+          </div>
+          <div class="heading-actions">
+            <button class="secondary" id="addPickupLocation">
+              ＋ Add pickup location
+            </button>
+          </div>
+        </div>
+        <div class="order-kpis delivery-kpis">
+          <article>
+            <small>Awaiting dispatch</small><b>0</b
+            ><span class="orange-text">Ready for fulfilment</span>
+          </article>
+          <article>
+            <small>Out for delivery</small><b>0</b
+            ><span>With delivery partners</span>
+          </article>
+          <article>
+            <small>Pickup pending</small><b>0</b
+            ><span>Awaiting collection</span>
+          </article>
+          <article>
+            <small>Completed today</small><b>0</b
+            ><span class="green-text">Delivered / collected</span>
+          </article>
+        </div>
+        <div class="academy-tabs delivery-tabs">
+          <button class="selected" data-delivery-tab="fulfilment">
+            Fulfilment queue</button
+          ><button data-delivery-tab="pricing">Delivery pricing</button
+          ><button data-delivery-tab="locations">Pickup locations</button>
+        </div>
+        <div class="delivery-pane" id="deliveryFulfilment">
+          <article class="panel order-workspace">
+            <div class="order-toolbar">
+              <div>
+                <h2>Orders ready for fulfilment</h2>
+                <small class="muted"
+                  >Pickup and delivery orders in one queue.</small
+                >
+              </div>
+              <div class="order-filters">
+                <input
+                  id="deliverySearch"
+                  type="search"
+                  placeholder="Search order or customer…"
+                /><select id="deliveryMethod">
+                  <option>All methods</option>
+                  <option>Delivery</option>
+                  <option>Pickup</option></select
+                ><select id="deliveryStatus">
+                  <option>All statuses</option>
+                  <option>Ready for dispatch</option>
+                  <option>Out for dispatch</option>
+                  <option>Ready for pickup</option>
+                  <option>Completed</option>
+                  <option>Failed / returned</option>
+                </select>
+              </div>
+            </div>
+            <div class="tablewrap">
+              <table id="fulfilmentTable">
+                <thead>
+                  <tr>
+                    <th>ORDER</th>
+                    <th>CUSTOMER</th>
+                    <th>METHOD</th>
+                    <th>LOCATION / ADDRESS</th>
+                    <th>SCHEDULE</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="table-bottom">
+              <span>0 fulfilment records</span
+            </div>
+          </article>
+        </div>
+        <div class="delivery-pane" id="deliveryPricing" hidden>
+          <div class="delivery-settings-grid">
+            <article class="panel delivery-setting-card">
+              <h2>Delivery pricing rules</h2>
+              <div class="form-grid">
+                <label
+                  >Dispatch location<select id="dispatchLocation">
+                    <option value="">Select dispatch location</option>
+                  </select></label
+                ><label
+                  >Base delivery fee (₦)<input
+                    id="deliveryBaseFee"
+                    type="number"
+                    min="0"
+                    value="" /></label
+                ><label
+                  >Fee per road-route km (₦)<input
+                    id="deliveryPerKm"
+                    type="number"
+                    min="0"
+                    value="" /></label
+                ><label
+                  >Minimum delivery fee (₦)<input
+                    id="deliveryMinFee"
+                    type="number"
+                    min="0"
+                    value="" /></label
+                ><label
+                  >Maximum delivery distance (km)<input
+                    id="deliveryMaxKm"
+                    type="number"
+                    min="1"
+                    value="" /></label
+                ><label
+                  >Free delivery threshold (₦)<input
+                    id="deliveryFreeThreshold"
+                    type="number"
+                    min="0"
+                    placeholder="Optional"
+                /></label>
+              </div>
+              <div class="delivery-save-row">
+                <span id="deliverySaveState">Unsaved changes</span
+                ><button class="primary" id="saveDeliverySettings">
+                  Save pricing
+                </button>
+              </div>
+            </article>
+            <article class="panel delivery-setting-card">
+              <h2>Pricing options</h2>
+              <div class="delivery-formula">
+                <b>Base fee + (road-route km × rate per km)</b>
+              </div>
+              <label class="toggle-row"
+                ><input
+                  type="checkbox"
+                  id="deliveryAdminOverride"
+                  checked
+                /><span
+                  ><strong>Allow Admin fee override</strong
+                  ><small
+                    >Require a reason and retain the override in the order
+                    record.</small
+                  ></span
+                ></label
+              ><label class="toggle-row"
+                ><input
+                  type="checkbox"
+                  id="deliveryRequireAddress"
+                  checked
+                /><span
+                  ><strong>Require delivery address</strong
+                  ><small
+                    >Customer provides address, area and landmark before
+                    pricing.</small
+                  ></span
+                ></label
+              >
+            </article>
+          </div>
+        </div>
+        <div class="delivery-pane" id="deliveryLocations" hidden>
+          <div class="delivery-location-grid" id="pickupLocationGrid">
+            <article class="panel pickup-location-card">
+              <span class="pill paid">Active</span>
+              <h2>Wuse Pickup Point</h2>
+              <p>Wuse 2, Abuja, FCT</p>
+              <small
+                >Customer collection point · Contact details to be
+                configured</small
+              ><button class="secondary" data-location-edit>
+                Manage location
+              </button>
+            </article>
+            <article class="panel pickup-location-card">
+              <span class="pill paid">Active</span>
+              <h2>Main Dispatch / Pickup</h2>
+              <p>Abuja, FCT</p>
+              <small>Primary dispatch and collection location</small
+              ><button class="secondary" data-location-edit>
+                Manage location
+              </button>
+            </article>
+          </div>
+          <p class="form-hint">
+            Multiple pickup locations are supported. Each confirmed order
+            retains its selected pickup point and instructions.
+          </p>
+        </div>
+      </section>
+      <div class="modal-backdrop" id="fulfilmentModal" hidden>
+        <div class="product-modal academy-modal">
+          <div class="modal-head">
+            <div>
+              <small>ORDER FULFILMENT</small>
+              <h2 id="fulfilmentModalTitle">Update fulfilment</h2>
+            </div>
+            <button class="close-modal" id="closeFulfilment">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label
+                >Fulfilment status<select id="fulfilmentStatusSelect">
+                  <option>Ready for dispatch</option>
+                  <option>Out for dispatch</option>
+                  <option>Ready for pickup</option>
+                  <option>Completed</option>
+                  <option>Failed / returned</option>
+                </select></label
+              ><label
+                >Delivery partner / rider<input
+                  id="fulfilmentPartner"
+                  placeholder="Name or company" /></label
+              ><label
+                >Dispatch / collection date<input
+                  id="fulfilmentDate"
+                  type="date" /></label
+              ><label
+                >Tracking / reference<input
+                  id="fulfilmentReference"
+                  placeholder="Optional reference" /></label
+              ><label class="wide"
+                >Internal notes<textarea
+                  id="fulfilmentNotes"
+                  rows="3"
+                  placeholder="Add fulfilment notes or failure reason"
+                ></textarea>
+              </label>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelFulfilment">Cancel</button
+            ><button class="primary" id="saveFulfilment">Save update</button>
+          </div>
+        </div>
+      </div>
+      <section id="mediaLibraryPage" hidden>
+        <div class="heading">
+          <div>
+            <small>CONTENT</small>
+            <h1>Media Library</h1>
+          </div>
+          <div class="heading-actions">
+            <label class="primary media-upload-btn" for="mediaUpload"
+              >＋ Upload files</label
+            ><input
+              id="mediaUpload"
+              type="file"
+              accept="image/*,.pdf,.svg,.webp"
+              multiple
+              hidden
+            />
+          </div>
+        </div>
+        <div class="stats media-stats">
+          <article><label>All files</label><b id="mediaTotal">0</b></article>
+          <article><label>Images</label><b id="mediaImages">0</b></article>
+          <article><label>Documents</label><b id="mediaDocs">0</b></article>
+          <article>
+            <label>Storage used</label><b id="mediaStorage">0 KB</b>
+          </article>
+        </div>
+        <article class="panel media-workspace">
+          <div class="order-toolbar">
+            <div><h2>Files</h2></div>
+            <div class="order-filters">
+              <input id="mediaSearch" placeholder="Search files" /><select
+                id="mediaType"
+              >
+                <option value="All">All files</option>
+                <option value="Images">Images</option>
+                <option value="Documents">Documents</option>
+              </select>
+            </div>
+          </div>
+          <div class="media-grid" id="mediaGrid">
+            <div class="media-empty">No files uploaded yet.</div>
+          </div>
+        </article>
+      </section>
+      <div class="modal-backdrop" id="mediaDetailModal" hidden>
+        <div class="product-modal academy-modal">
+          <div class="modal-head">
+            <div>
+              <small>MEDIA DETAILS</small>
+              <h2 id="mediaDetailTitle">File details</h2>
+            </div>
+            <button class="close-modal" id="closeMediaDetail">×</button>
+          </div>
+          <div class="modal-body">
+            <div id="mediaPreview" class="media-preview"></div>
+            <div class="form-grid">
+              <label class="wide"
+                >File name<input id="mediaFileName" readonly /></label
+              ><label class="wide"
+                >Alt text / description<input
+                  id="mediaAltText"
+                  placeholder="Describe the image for accessibility"
+              /></label>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="danger" id="deleteMedia">Delete file</button
+            ><button class="secondary" id="cancelMediaDetail">Close</button
+            ><button class="primary" id="saveMediaDetail">Save details</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="suppliesPage" class="division-page" hidden>
+        <div class="heading">
+          <div>
+            <small>FROVENTA DIVISION</small>
+            <h1>Supplies</h1>
+          </div>
+          <button class="primary" id="addSupply">＋ Add supply</button>
+        </div>
+        <div class="division-kpis">
+          <article>
+            <small>Listed items</small><b id="suppliesCount">0</b>
+          </article>
+          <article>
+            <small>Active suppliers</small><b id="suppliersCount">0</b>
+          </article>
+          <article>
+            <small>Open orders</small><b id="suppliesOrdersCount">0</b>
+          </article>
+        </div>
+        <article class="panel division-workspace">
+          <div class="division-tabs">
+            <button class="selected" data-division-tab="catalogue">
+              Catalogue</button
+            ><button data-division-tab="suppliers">Suppliers</button
+            ><button data-division-tab="orders">Orders</button>
+          </div>
+          <div id="suppliesCatalogue" class="division-panel">
+            <div class="division-toolbar">
+              <input id="suppliesSearch" placeholder="Search supplies" /><select
+                id="suppliesStatus"
+              >
+                <option value="All">All statuses</option>
+                <option>Available</option>
+                <option>Preorder</option>
+                <option>Unavailable</option>
+              </select>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ITEM</th>
+                    <th>CATEGORY</th>
+                    <th>SELLING PRICE</th>
+                    <th>SUPPLIERS</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="suppliesItems"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="suppliesSuppliers" class="division-panel" hidden>
+            <div class="division-toolbar">
+              <span>Supplier directory</span
+              ><button class="secondary" id="addSupplySupplier">
+                ＋ Add supplier
+              </button>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>SUPPLIER</th>
+                    <th>CONTACT</th>
+                    <th>ITEMS LINKED</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="suppliesSupplierRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="suppliesOrders" class="division-panel" hidden>
+            <div class="division-toolbar">
+              <span>Customer sourcing orders</span
+              ><button class="secondary" id="addSupplyOrder">
+                ＋ Add order
+              </button>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>REFERENCE</th>
+                    <th>CUSTOMER</th>
+                    <th>ITEM</th>
+                    <th>CUSTOMER TOTAL</th>
+                    <th>SUPPLIER</th>
+                    <th>SUPPLIER COST</th>
+                    <th>FULFILMENT</th>
+                    <th>STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="suppliesOrderRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+        <footer>© 2026 Froventa</footer>
+      </section>
+      <section id="equipmentPage" class="division-page" hidden>
+        <div class="heading">
+          <div>
+            <small>FROVENTA DIVISION</small>
+            <h1>Equipment</h1>
+          </div>
+          <button class="primary" id="addEquipment">＋ Add equipment</button>
+        </div>
+        <div class="division-kpis">
+          <article>
+            <small>Listed items</small><b id="equipmentCount">0</b>
+          </article>
+          <article>
+            <small>Active suppliers</small><b id="equipmentSuppliersCount">0</b>
+          </article>
+          <article>
+            <small>Open orders</small><b id="equipmentOrdersCount">0</b>
+          </article>
+        </div>
+        <article class="panel division-workspace">
+          <div class="division-tabs">
+            <button class="selected" data-division-tab="catalogue">
+              Catalogue</button
+            ><button data-division-tab="suppliers">Suppliers</button
+            ><button data-division-tab="orders">Orders</button>
+          </div>
+          <div id="equipmentCatalogue" class="division-panel">
+            <div class="division-toolbar">
+              <input
+                id="equipmentSearch"
+                placeholder="Search equipment"
+              /><select id="equipmentStatus">
+                <option value="All">All statuses</option>
+                <option>Available</option>
+                <option>Preorder</option>
+                <option>Unavailable</option>
+              </select>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>EQUIPMENT</th>
+                    <th>CATEGORY</th>
+                    <th>SELLING PRICE</th>
+                    <th>SUPPLIERS</th>
+                    <th>WARRANTY</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="equipmentItems"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="equipmentSuppliers" class="division-panel" hidden>
+            <div class="division-toolbar">
+              <span>Supplier directory</span
+              ><button class="secondary" id="addEquipmentSupplier">
+                ＋ Add supplier
+              </button>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>SUPPLIER</th>
+                    <th>CONTACT</th>
+                    <th>ITEMS LINKED</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="equipmentSupplierRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="equipmentOrders" class="division-panel" hidden>
+            <div class="division-toolbar">
+              <span>Customer sourcing orders</span
+              ><button class="secondary" id="addEquipmentOrder">
+                ＋ Add order
+              </button>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>REFERENCE</th>
+                    <th>CUSTOMER</th>
+                    <th>ITEM</th>
+                    <th>CUSTOMER TOTAL</th>
+                    <th>SUPPLIER</th>
+                    <th>SUPPLIER COST</th>
+                    <th>FULFILMENT</th>
+                    <th>STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="equipmentOrderRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+        <footer>© 2026 Froventa</footer>
+      </section>
+
+      <div
+        class="modal-backdrop division-record-backdrop"
+        id="divisionRecordModal"
+        hidden
+      >
+        <div class="product-modal academy-modal division-record-modal">
+          <div class="modal-head">
+            <div>
+              <small>SUPPLIES & EQUIPMENT</small>
+              <h2 id="divisionRecordTitle">Record details</h2>
+            </div>
+            <button
+              class="close-modal"
+              type="button"
+              id="closeDivisionRecord"
+              aria-label="Close"
+            >
+              ×
+            </button>
+          </div>
+          <div class="modal-body" id="divisionRecordBody"></div>
+        </div>
+      </div>
+
+      <section id="staffPage" hidden>
+        <div class="heading">
+          <div>
+            <small>MANAGEMENT / ACCESS CONTROL</small>
+            <h1>Staff &amp; Permissions</h1>
+            <p>
+              Manage team access, role assignments and division
+              responsibilities.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <button class="primary" id="addStaffBtn">
+              ＋ Add staff member
+            </button>
+          </div>
+        </div>
+        <div class="stats staff-stats">
+          <article><label>Total staff</label><b id="staffTotal">0</b></article>
+          <article><label>Active</label><b id="staffActive">0</b></article>
+          <article><label>Invited</label><b id="staffInvited">0</b></article>
+          <article><label>Inactive</label><b id="staffInactive">0</b></article>
+        </div>
+        <article class="panel staff-workspace">
+          <div class="staff-tabs">
+            <button class="selected" data-staff-tab="directory">
+              Staff directory</button
+            ><button data-staff-tab="roles">Roles &amp; permissions</button>
+          </div>
+          <div id="staffDirectoryPane">
+            <div class="order-toolbar">
+              <div>
+                <h2>Team members</h2>
+                <small>Control who can access the Froventa CMS.</small>
+              </div>
+              <div class="order-filters">
+                <input
+                  id="staffSearch"
+                  placeholder="Search name, email or phone"
+                /><select id="staffStatusFilter">
+                  <option value="All">All statuses</option>
+                  <option>Active</option>
+                  <option>Invited</option>
+                  <option>Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>STAFF MEMBER</th>
+                    <th>USERNAME</th>
+                    <th>ROLE</th>
+                    <th>ASSIGNED DIVISION</th>
+                    <th>STATUS</th>
+                    <th>LAST ACTIVE</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="staffRows"></tbody>
+              </table>
+            </div>
+            <p class="form-hint">
+              Usernames and permission assignments are stored in this browser.
+              Passwords are never stored here; real sign-in,
+              resets and access enforcement require Supabase integration.
+            </p>
+          </div>
+          <div id="staffRolesPane" hidden>
+            <div class="staff-role-intro">
+              <div>
+                <h2>Role permissions</h2>
+                <p>
+                  These are the access templates used when assigning a role. —
+                  retains full access.
+                </p>
+              </div>
+            </div>
+            <div class="tablewrap">
+              <table class="permission-table">
+                <thead>
+                  <tr>
+                    <th>MODULE / ACTION</th>
+                    <th>SUPER ADMIN</th>
+                    <th>OWNER</th>
+                    <th>BUSINESS MANAGER</th>
+                    <th>ACCOUNTANT</th>
+                    <th>OPERATOR</th>
+                  </tr>
+                </thead>
+                <tbody id="permissionRows"></tbody>
+              </table>
+            </div>
+            <p class="form-hint">
+              Permission templates do not enforce security restrictions;
+              enforcement will be
+              implemented server-side with authenticated roles and database
+              policies.
+            </p>
+          </div>
+        </article>
+        <article class="panel staff-audit-panel">
+          <div class="panelhead">
+            <div>
+              <h2>Access activity</h2>
+              <small
+                >Recent staff-account and permission changes on this
+                device.</small
+              >
+            </div>
+            <button class="secondary" id="clearStaffAudit" type="button">
+              Clear local log
+            </button>
+          </div>
+          <div id="staffAuditRows" class="staff-audit-rows"></div>
+        </article>
+      </section>
+      <div class="modal-backdrop" id="staffModal" hidden>
+        <div class="product-modal academy-modal">
+          <div class="modal-head">
+            <div>
+              <small>TEAM ACCESS</small>
+              <h2 id="staffModalTitle">Add staff member</h2>
+            </div>
+            <button class="close-modal" id="closeStaffModal" type="button">
+              ×
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <label
+                >Full name<input
+                  id="staffName"
+                  placeholder="Staff member's name" /></label
+              ><label
+                >Username<input
+                  id="staffUsername"
+                  autocomplete="off"
+                  placeholder="Choose username" /></label
+              ><label
+                >Email address<input
+                  id="staffEmail"
+                  type="email"
+                  placeholder="name@example.com" /></label
+              ><label
+                >Phone / WhatsApp<input
+                  id="staffPhone"
+                  type="tel"
+                  placeholder="Phone number"
+              /></label>
+              <label
+                >Role<select id="staffRole">
+                  <option>Operator</option>
+                  <option>Business Manager</option>
+                  <option>Accountant</option>
+                  <option>Owner</option>
+                  <option>—</option>
+                </select></label
+              >
+              <label
+                >Assigned division<select id="staffDivision">
+                  <option value="All">All divisions</option>
+                  <option>Froventa Creamery &amp; Café</option>
+                  <option>Froventa Supplies</option>
+                  <option>Froventa Equipment</option>
+                  <option>Froventa Academy</option>
+                  <option>Administration</option>
+                </select></label
+              >
+              <label
+                >Account status<select id="staffStatus">
+                  <option>Invited</option>
+                  <option>Active</option>
+                  <option>Inactive</option>
+                </select></label
+              >
+            </div>
+            <div class="staff-credential-box">
+              <strong>Sign-in credentials</strong>
+              <p id="staffCredentialHint" class="form-hint">
+                A temporary password will be generated for the staff member. It
+                will be shown once and must be delivered securely.
+              </p>
+              <button
+                class="secondary"
+                id="generateStaffPassword"
+                type="button"
+              >
+                Generate temporary password
+              </button>
+              <div
+                id="staffTempPasswordResult"
+                class="staff-temp-result"
+                hidden
+              ></div>
+            </div>
+            <div class="staff-permission-editor">
+              <div>
+                <strong>Individual permissions</strong>
+                <p class="form-hint">
+                  Role permissions are the starting template. Change any
+                  permission for this staff member below.
+                </p>
+              </div>
+              <div
+                id="staffPermissionChoices"
+                class="staff-permission-choices"
+              ></div>
+            </div>
+            <input id="staffEditId" type="hidden" />
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" id="cancelStaffModal" type="button">
+              Cancel</button
+            ><button class="primary" id="saveStaffBtn" type="button">
+              Save staff member
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section id="reportsPage" hidden>
+        <div class="heading">
+          <div>
+            <small>MANAGEMENT / BUSINESS INTELLIGENCE</small>
+            <h1>Reports &amp; Analytics</h1>
+            <p>Review performance across Froventa divisions and operations.</p>
+          </div>
+          <div class="heading-actions">
+            <button class="secondary" id="printReport">Print report</button
+            ><button class="primary" id="exportReport">↓ Export CSV</button>
+          </div>
+        </div>
+        <article class="panel reports-filter-panel">
+          <div class="reports-filters">
+            <label
+              >Report<select id="reportType">
+                <option value="sales">Sales &amp; revenue</option>
+                <option value="orders">Orders &amp; preorders</option>
+                <option value="inventory">
+                  Inventory &amp; stock movement
+                </option>
+                <option value="payments">Payments &amp; balances</option>
+                <option value="products">Product performance</option>
+                <option value="academy">Academy applications</option>
+                <option value="delivery">Delivery &amp; fulfilment</option>
+              </select></label
+            ><label
+              >Period<select id="reportPeriod">
+                <option value="30">Last 30 days</option>
+                <option value="7">Last 7 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="all">All dates</option>
+              </select></label
+            ><label
+              >Division<select id="reportDivision">
+                <option value="All">All divisions</option>
+                <option value="Creamery & Café">Creamery &amp; Café</option>
+                <option value="Supplies">Supplies</option>
+                <option value="Equipment">Equipment</option>
+                <option value="Academy">Academy</option>
+              </select></label
+            ><button class="secondary" id="resetReportFilters">
+              Reset filters
+            </button>
+          </div>
+        </article>
+        <div class="stats report-stats">
+          <article>
+            <label id="reportKpi1Label">Gross sales</label
+            ><b id="reportKpi1">—</b><small id="reportKpi1Note"></small>
+          </article>
+          <article>
+            <label id="reportKpi2Label">Completed orders</label
+            ><b id="reportKpi2">—</b><small id="reportKpi2Note"></small>
+          </article>
+          <article>
+            <label id="reportKpi3Label">Average order value</label
+            ><b id="reportKpi3">—</b><small id="reportKpi3Note"></small>
+          </article>
+          <article>
+            <label id="reportKpi4Label">Outstanding balance</label
+            ><b id="reportKpi4">—</b><small id="reportKpi4Note"></small>
+          </article>
+        </div>
+        <div class="reports-grid">
+          <article class="panel">
+            <div class="panelhead">
+              <div>
+                <h2 id="reportChartTitle">Sales trend</h2>
+                <small id="reportChartSub"></small>
+              </div>
+            </div>
+            <div id="reportChart" class="report-chart"></div>
+          </article>
+          <article class="panel">
+            <div class="panelhead">
+              <div>
+                <h2>Report notes</h2>
+                <small>How to interpret this view</small>
+              </div>
+            </div>
+            <div id="reportInsights" class="report-insights">
+              Select a report to view its notes.
+            </div>
+          </article>
+        </div>
+        <article class="panel report-table-panel">
+          <div class="panelhead">
+            <div>
+              <h2 id="reportTableTitle">Sales records</h2>
+              <small id="reportRowCount">0 records</small>
+            </div>
+            <input
+              id="reportSearch"
+              class="report-search"
+              type="search"
+              placeholder="Search this report…"
+            />
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead id="reportTableHead"></thead>
+              <tbody id="reportTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+        <p class="form-hint report-disclaimer">
+          Final reports will use database-backed records and
+          permission-controlled access. Financial totals must reconcile to
+          verified payments and finalized orders.
+        </p>
+      </section>
+
+      <section id="websitePage" hidden>
+        <div class="heading">
+          <div>
+            <small>MANAGEMENT / PUBLIC WEBSITE</small>
+            <h1>Website Management</h1>
+            <p>
+              Manage public-facing content, page details, navigation and search
+              search results.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <span class="pill pending" id="websitePublishState"
+              >Draft changes</span
+            ><button class="primary" id="saveWebsite">
+              Save website changes
+            </button>
+          </div>
+        </div>
+        <div class="website-layout">
+          <article class="panel website-editor">
+            <div class="website-tabs">
+              <button class="selected" data-web-tab="home">Homepage</button
+              ><button data-web-tab="divisions">Division pages</button
+              ><button data-web-tab="navigation">Navigation & footer</button
+              ><button data-web-tab="seo">SEO & sharing</button>
+            </div>
+            <div class="website-pane" id="webHome">
+              <div class="panelhead">
+                <div>
+                  <h2>Homepage hero</h2>
+                  <small>Primary message visitors see first.</small>
+                </div>
+              </div>
+              <div class="form-grid">
+                <label class="wide"
+                  >Eyebrow text<input
+                    id="webEyebrow"
+                    value="ICE CREAM &amp; BEVERAGE SOLUTIONS" /></label
+                ><label class="wide"
+                  >Main headline<input
+                    id="webHeadline"
+                    value="A world of flavour, made possible." /></label
+                ><label class="wide"
+                  >Supporting text<textarea id="webIntro" rows="3">
+Discover quality ice cream, refreshing beverages, trusted supplies, equipment and practical production training.</textarea></label
+                ><label
+                  >Primary button label<input
+                    id="webPrimaryLabel"
+                    value="Explore Froventa" /></label
+                ><label
+                  >Primary button destination<select id="webPrimaryLink">
+                    <option value="/shop">Shop / Creamery &amp; Café</option>
+                    <option value="/supplies">Froventa Supplies</option>
+                    <option value="/equipment">Froventa Equipment</option>
+                    <option value="/academy">Froventa Academy</option>
+                    <option value="/contact">Contact us</option>
+                  </select></label
+                ><label
+                  >Secondary button label<input
+                    id="webSecondaryLabel"
+                    value="Explore our divisions" /></label
+                ><label
+                  >Secondary button destination<select id="webSecondaryLink">
+                    <option value="/divisions">Our divisions</option>
+                    <option value="/academy">Froventa Academy</option>
+                    <option value="/contact">Contact us</option>
+                  </select></label
+                ><label class="wide"
+                  >Hero image URL<input
+                    id="webHeroImage"
+                    placeholder="Paste an approved image URL (or select from Media Library later)" /></label
+                ><label class="wide"
+                  >Image alt text<input
+                    id="webHeroAlt"
+                    placeholder="Describe the image for visitors using screen readers"
+                /></label>
+              </div>
+              <div class="website-subsection">
+                <h3>Homepage announcement</h3>
+                <div class="form-grid">
+                  <label
+                    >Announcement text<input
+                      id="webAnnouncement"
+                      placeholder="e.g. Applications are open for our next training session" /></label
+                  ><label
+                    >Announcement link<input
+                      id="webAnnouncementLink"
+                      placeholder="/academy" /></label
+                  ><label class="checkline"
+                    ><input id="webAnnouncementActive" type="checkbox" /> Show
+                    announcement on website</label
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="website-pane" id="webDivisions" hidden>
+              <div class="panelhead">
+                <div>
+                  <h2>Division page content</h2>
+                  <small
+                    >Set the public description and call-to-action for each
+                    division.</small
+                  >
+                </div>
+              </div>
+              <label
+                >Choose division<select id="webDivisionSelect">
+                  <option value="creamery">Froventa Creamery &amp; Café</option>
+                  <option value="supplies">Froventa Supplies</option>
+                  <option value="equipment">Froventa Equipment</option>
+                  <option value="academy">Froventa Academy</option>
+                </select></label
+              >
+              <div class="form-grid website-division-fields">
+                <label class="wide"
+                  >Page headline<input id="webDivisionHeadline" /></label
+                ><label class="wide"
+                  >Description<textarea
+                    id="webDivisionDescription"
+                    rows="4"
+                  ></textarea></label
+                ><label>Button label<input id="webDivisionButton" /></label
+                ><label>Button destination<input id="webDivisionLink" /></label
+                ><label class="wide"
+                  >Featured image URL<input
+                    id="webDivisionImage"
+                    placeholder="Approved image URL" /></label
+                ><label class="wide"
+                  >Image alt text<input
+                    id="webDivisionAlt"
+                    placeholder="Describe the image"
+                /></label>
+              </div>
+              <p class="form-hint">
+                Product listings, live stock and programme records remain
+                managed in their respective CMS modules.
+              </p>
+            </div>
+            <div class="website-pane" id="webNavigation" hidden>
+              <div class="panelhead">
+                <div>
+                  <h2>Navigation & footer</h2>
+                  <small>Control labels and public contact information.</small>
+                </div>
+              </div>
+              <div class="form-grid">
+                <label>Brand name<input id="webBrand" value="Froventa" /></label
+                ><label
+                  >Footer descriptor<input
+                    id="webDescriptor"
+                    value="Ice Cream &amp; Beverage Solutions" /></label
+                ><label
+                  >Contact email<input
+                    id="webEmail"
+                    type="email"
+                    placeholder="hello@yourdomain.com" /></label
+                ><label
+                  >WhatsApp number<input
+                    id="webWhatsApp"
+                    placeholder="Country code + number" /></label
+                ><label
+                  >Instagram URL<input
+                    id="webInstagram"
+                    placeholder="https://instagram.com/..." /></label
+                ><label
+                  >TikTok URL<input
+                    id="webTikTok"
+                    placeholder="https://tiktok.com/@..." /></label
+                ><label class="wide"
+                  >Footer address / service area<input
+                    id="webAddress"
+                    placeholder="Business address or service area" /></label
+                ><label class="wide"
+                  >Footer note<textarea
+                    id="webFooterNote"
+                    rows="2"
+                    placeholder="Short public-facing footer note"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="website-subsection">
+                <h3>Public navigation links</h3>
+                <div class="web-nav-checks">
+                  <label
+                    ><input type="checkbox" id="navShop" checked /> Shop</label
+                  ><label
+                    ><input type="checkbox" id="navSupplies" checked />
+                    Supplies</label
+                  ><label
+                    ><input type="checkbox" id="navEquipment" checked />
+                    Equipment</label
+                  ><label
+                    ><input type="checkbox" id="navAcademy" checked />
+                    Academy</label
+                  ><label
+                    ><input type="checkbox" id="navAbout" checked />
+                    About</label
+                  ><label
+                    ><input type="checkbox" id="navContact" checked />
+                    Contact</label
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="website-pane" id="webSeo" hidden>
+              <div class="panelhead">
+                <div>
+                  <h2>Search & social appearance</h2>
+                  <small
+                    >Improve how Froventa pages appear when shared or found
+                    online.</small
+                  >
+                </div>
+              </div>
+              <div class="form-grid">
+                <label class="wide"
+                  >Homepage page title<input
+                    id="webSeoTitle"
+                    maxlength="60"
+                    value="Froventa | Ice Cream &amp; Beverage Solutions" /></label
+                ><label class="wide"
+                  >Meta description<textarea
+                    id="webSeoDescription"
+                    rows="3"
+                    maxlength="160"
+                    placeholder="A concise description of Froventa and its services"
+                  ></textarea
+                  ><small class="form-hint" id="seoDescriptionCount"
+                    >0 / 160 characters</small
+                  ></label
+                ><label class="wide"
+                  >Social sharing image URL<input
+                    id="webSocialImage"
+                    placeholder="Approved image URL" /></label
+                ><label class="wide"
+                  >Canonical website URL<input
+                    id="webCanonical"
+                    placeholder="https://www.yourdomain.com" /></label
+                ><label class="checkline"
+                  ><input id="webIndexing" type="checkbox" checked /> Allow
+                  search engines to index the public website</label
+                >
+              </div>
+              <div class="website-subsection">
+                <h3>Search result</h3>
+                <div class="seo-preview">
+                  <strong id="seoPreviewTitle"
+                    >Froventa | Ice Cream &amp; Beverage Solutions</strong
+                  ><span id="seoPreviewUrl">Your website address</span>
+                  <p id="seoPreviewDescription">
+                    Your homepage description will appear here.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+          <aside class="panel website-preview">
+            <div class="panelhead">
+              <div>
+                <h2>Content draft</h2>
+              </div>
+            </div>
+            <div class="web-preview-card">
+              <div class="web-preview-brand">
+                FROVENTA <span>ICE CREAM &amp; BEVERAGE SOLUTIONS</span>
+              </div>
+              <div class="web-preview-hero">
+                <small id="webPreviewEyebrow"
+                  >ICE CREAM &amp; BEVERAGE SOLUTIONS</small
+                >
+                <h2 id="webPreviewHeadline">
+                  A world of flavour, made possible.
+                </h2>
+                <p id="webPreviewIntro">
+                  Discover quality ice cream, refreshing beverages, trusted
+                  supplies, equipment and practical production training.
+                </p>
+                <span class="web-preview-cta" id="webPreviewButton"
+                  >Explore Froventa</span
+                >
+              </div>
+              <div class="web-preview-divisions">
+                <b>Explore Froventa</b>
+                <div>
+                  <span>Creamery &amp; Café</span><span>Supplies</span
+                  ><span>Equipment</span><span>Academy</span>
+                </div>
+              </div>
+            </div>
+            <p class="form-hint">
+              Publishing is not configured. Changes here do not update the live website.
+            </p>
+          </aside>
+        </div>
+        <div class="website-footnote">
+          <strong>Publishing and integration:</strong> Content is saved in this
+          browser. Live publishing, image uploads, page
+          routing, SEO metadata delivery and public-site synchronization will be
+          connected through the database and website deployment workflow.
+        </div>
+      </section>
+
+      <section id="generalSettingsPage" hidden>
+        <div class="heading">
+          <div>
+            <small>MANAGEMENT / CONFIGURATION</small>
+            <h1>General Settings</h1>
+            <p>
+              Manage public ordering contacts, customer notifications and order
+              workflow.
+            </p>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <article class="panel settings-card">
+            <div class="section-title">
+              <div>
+                <h2>Customer contact</h2>
+                <small>Used by the public website checkout.</small>
+              </div>
+            </div>
+            <label class="settings-label"
+              >Froventa WhatsApp business number<input
+                id="settingsWhatsApp"
+                type="tel"
+                inputmode="tel"
+                placeholder="Enter business WhatsApp number" /></label
+            ><small class="form-hint"
+              >Enter country code and number without + or spaces. No default
+              contact is configured.</small
+            ><button class="primary" id="saveContactSettings">
+              Save contact settings</button
+            ><span id="contactSettingsState" class="settings-state"
+              >Not saved</span
+            >
+          </article>
+          <article class="panel settings-card">
+            <div class="section-title">
+              <div>
+                <h2>Customer email notifications</h2>
+                <small
+                  >Configuration for transactional email
+                  workflow.</small
+                >
+              </div>
+            </div>
+            <label class="settings-check"
+              ><input type="checkbox" id="emailOrderReceived" checked /> Send
+              “Order Received” email after an order is successfully
+              recorded</label
+            ><label class="settings-check"
+              ><input type="checkbox" id="emailOrderApproved" checked /> Send
+              “Payment Confirmed &amp; Order Approved” email after staff
+              verifies payment and approves the order</label
+            ><label class="settings-check"
+              ><input type="checkbox" id="staffCustomerMessage" checked /> Staff
+              sends a separate customer message after approval</label
+            ><button class="primary" id="saveNotificationSettings">
+              Save notification settings</button
+            ><span id="notificationSettingsState" class="settings-state"
+              >Not saved</span
+            >
+          </article>
+          <article class="panel settings-card settings-wide">
+            <div class="section-title">
+              <div>
+                <h2>Order statuses</h2>
+                <small>Standard customer order lifecycle.</small>
+              </div>
+            </div>
+            <ol class="status-list">
+              <li>Received</li>
+              <li>Reviewed</li>
+              <li>Payment Confirmed &amp; Order Approved</li>
+              <li>Processing</li>
+              <li>Ready</li>
+              <li>Dispatched / Picked Up</li>
+            </ol>
+            <p class="form-hint">
+              Live status permissions and email triggers will be enforced by the
+              backend.
+            </p>
+          </article>
+          <article class="panel settings-card settings-wide">
+            <div class="section-title">
+              <div>
+                <h2>Product sizes &amp; variants</h2>
+                <small
+                  >Configured individually for each product, not as a fixed
+                  global size list.</small
+                >
+              </div>
+            </div>
+            <p>
+              Open <b>Products &amp; Catalogue → Add/Edit Product</b>. Each
+              product can have multiple variants with a variant name,
+              measurement, selling price, unit cost and SKU.
+            </p>
+            <p class="form-hint">
+              Inventory quantity remains managed separately under Inventory
+              &amp; Purchases. Pre-order eligibility is configured per variant.
+            </p>
+            <button class="secondary" type="button" id="goProductsFromSettings">
+              Open Products &amp; Catalogue
+            </button>
+          </article>
+        </div>
+      </section>
+      <section id="other" hidden>
+        <div class="heading">
+          <div>
+            <small>FROVENTA MANAGEMENT</small>
+            <h1 id="otherTitle">Section</h1>
+            <p>This section is not available yet.</p>
+          </div>
+        </div>
+        <article class="panel empty">
+          <b>✦</b>
+          <h2 id="otherHeading">Section</h2>
+          <p>Approved workflows for this section are still being prepared.</p>
+          <button class="primary" id="back">Back to dashboard</button>
+        </article>
+      </section>
+    </main>
+    <div id="toast"></div>
+    <script src="assets/js/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#01204e" />
+    <title>Creamery & Café Collection | Froventa</title>
+    <meta
+      name="description"
+      content="Explore ice cream, drinks, parfaits and desserts from Froventa Creamery & Café. Choose a product to see its flavour notes, available sizes and details."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/styles.css" />
+    <link rel="stylesheet" href="assets/css/catalogue.css" />
+    <style id="froventa-header-cart-fix">
+      .site-header .header-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.65rem !important;
+      }
+      .site-header .header-cart-icon {
+        position: relative !important;
+        display: inline-flex !important;
+        flex: 0 0 2.75rem !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 2.75rem !important;
+        height: 2.75rem !important;
+        padding: 0 !important;
+        border: 1px solid #dce5e1 !important;
+        border-radius: 50% !important;
+        background: #fff !important;
+        color: #01204e !important;
+        line-height: 1 !important;
+      }
+      .site-header .header-cart-icon svg {
+        display: block !important;
+        width: 1.3rem !important;
+        height: 1.3rem !important;
+      }
+      .site-header .header-cart-icon .cart-count {
+        position: absolute !important;
+        right: -0.28rem !important;
+        top: -0.28rem !important;
+        display: grid !important;
+        place-items: center !important;
+        min-width: 1.15rem !important;
+        height: 1.15rem !important;
+        padding: 0 0.18rem !important;
+        border: 2px solid #fff !important;
+        border-radius: 99px !important;
+        background: #e96701 !important;
+        color: #fff !important;
+        font-size: 0.62rem !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+      }
+      .site-header .header-cart-icon .cart-count[hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body data-catalogue="creamery">
+    <div class="announcement">
+      A little more joy in every scoop.
+      <a href="creamery-products.html">Explore the collection <span>↗</span></a>
+    </div>
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Froventa home"
+        ><img
+          class="brand-logo"
+          src="assets/froventa-horizontal-logo.png"
+          alt="Froventa — Ice Cream & Beverage Solutions" /></a
+      ><button class="menu-toggle" id="menuToggle" aria-label="Open navigation">
+        ☰
+      </button>
+      <nav id="mainNav">
+        <a href="creamery.html">Creamery & Café</a
+        ><a href="supplies.html">Supplies</a
+        ><a href="equipment.html">Equipment</a><a href="academy.html">Academy</a
+        ><a href="about.html">About</a><a href="contact.html">Contact</a
+        ><a class="mobile-account-link" href="account.html" aria-label="Account"
+          ><svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c.7-3.5 3.2-5.3 7-5.3s6.3 1.8 7 5.3" /></svg
+          ><span>Account</span></a
+        >
+      </nav>
+      <div class="header-actions">
+        <a class="icon-btn" href="account.html" aria-label="Account"
+          ><svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c.7-3.5 3.2-5.3 7-5.3s6.3 1.8 7 5.3" /></svg></a
+        ><a class="header-cart-icon" href="cart.html" aria-label="Shopping cart"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6"
+            />
+            <circle cx="10" cy="20" r="1.3" />
+            <circle cx="18" cy="20" r="1.3" /></svg
+          ><span class="cart-count" data-cart-count hidden>0</span></a
+        >
+      </div>
+    </header>
+    <main>
+      <section class="market-heading">
+        <div class="market-breadcrumb">
+          <a href="index.html">Home</a> / <span>Shop Creamery & Café</span>
+        </div>
+        <p class="eyebrow">FROVENTA MARKETPLACE</p>
+        <h1>Shop Creamery & Café</h1>
+        <p>Browse ice cream, drinks, parfaits and desserts.</p>
+      </section>
+      <section class="catalogue-wrap">
+        <div class="market-toolbar">
+          <label class="catalogue-search"
+            ><span class="sr-only">Search products</span
+            ><input
+              id="catalogueSearch"
+              type="search"
+              placeholder="Search products, brands or categories" /></label
+          ><label class="sort-control"
+            >Sort by
+            <select id="catalogueSort">
+              <option value="featured">Featured</option>
+              <option value="name-asc">Name: A to Z</option>
+              <option value="price-asc">Price: Low to high</option>
+              <option value="price-desc">Price: High to low</option>
+            </select></label
+          >
+        </div>
+        <div class="market-layout">
+          <aside class="market-sidebar">
+            <h2>Categories</h2>
+            <div class="catalogue-filters" id="catalogueFilters"></div>
+            <div class="sidebar-note">
+              <b>Need help choosing?</b>
+              <p>Our team can help confirm product options and availability.</p>
+              <a href="contact.html">Contact Froventa ↗</a>
+            </div>
+          </aside>
+          <section class="market-results">
+            <div class="results-heading">
+              <span id="resultsCount">Products</span
+              ><span>Froventa collection</span>
+            </div>
+            <div
+              class="catalogue-grid"
+              id="catalogueGrid"
+              aria-live="polite"
+            ></div>
+          </section>
+        </div>
+      </section>
+      <section class="catalogue-bottom">
+        <div>
+          <p class="eyebrow">NEED A HAND?</p>
+          <h2>Not sure what to choose?</h2>
+          <p>Talk to our team about flavours, sizes and availability.</p>
+        </div>
+        <a class="btn btn-light" href="contact.html">Talk to Froventa ↗</a>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="footer-top">
+        <a class="brand brand-footer" href="index.html"
+          ><img
+            class="brand-logo"
+            src="assets/froventa-footer-logo.png"
+            alt="Froventa — Ice Cream & Beverage Solutions"
+        /></a>
+        <p>Good things are made<br />to be shared.</p>
+        <div class="footer-links">
+          <div>
+            <b>EXPLORE</b><a href="creamery.html">Creamery & Café</a
+            ><a href="supplies.html">Supplies</a
+            ><a href="equipment.html">Equipment</a
+            ><a href="academy.html">Academy</a>
+          </div>
+          <div>
+            <b>HELP & INFORMATION</b><a href="about.html">About Froventa</a
+            ><a href="contact.html">Contact</a
+            ><a href="orders-delivery.html">Orders & delivery</a
+            ><a href="faq.html">FAQs</a><a href="policies.html">Policies</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span class="year"></span> Froventa. All rights reserved.</span
+        ><span>Made for makers, dreamers & flavour seekers.</span>
+      </div>
+    </footer>
+    <div class="catalogue-overlay" id="catalogueOverlay" hidden></div>
+    <section
+      class="product-preview"
+      id="productPreview"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="previewTitle"
+      hidden
+    >
+      <button
+        class="preview-close"
+        id="previewClose"
+        aria-label="Close product details"
+      >
+        ×
+      </button>
+      <div id="previewContent"></div>
+    </section>
+    <section
+      class="request-modal"
+      id="requestModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="requestTitle"
+      hidden
+    >
+      <button
+        class="preview-close"
+        id="requestClose"
+        aria-label="Close request form"
+      >
+        ×
+      </button>
+      <div id="requestContent"></div>
+    </section>
+    <div
+      class="catalogue-toast"
+      id="catalogueToast"
+      role="status"
+      aria-live="polite"
+    ></div>
+    <script src="assets/config/froventa-config.js"></script>
+    <script src="assets/js/shared-preview.js"></script>
+    <script src="assets/js/catalogue.js"></script>
+    <script src="assets/js/cart-ui.js"></script>
+    <script src="assets/js/account-nav.js"></script>
+  </body>
+</html>

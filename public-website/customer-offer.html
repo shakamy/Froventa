@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Review your Froventa offer</title>
+    <style>
+      :root {
+        font-family: "Plus Jakarta Sans", Arial, sans-serif;
+        color: #14283d;
+        background: #f3f7fa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .card {
+        width: min(100%, 520px);
+        background: #fff;
+        border: 1px solid #e0e8ee;
+        border-radius: 18px;
+        padding: 28px;
+        box-shadow: 0 16px 48px #102a3a12;
+      }
+      .brand {
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        color: #12334a;
+      }
+      .brand span {
+        color: #e87932;
+      }
+      .sub {
+        color: #607385;
+        font-size: 13px;
+        margin-top: 5px;
+      }
+      h1 {
+        font-size: 25px;
+        margin: 26px 0 8px;
+      }
+      .muted {
+        color: #647789;
+        line-height: 1.55;
+      }
+      .details {
+        background: #f4f8fa;
+        border-radius: 12px;
+        padding: 16px;
+        margin: 20px 0;
+      }
+      .line {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px 0;
+        border-bottom: 1px solid #e3ebef;
+      }
+      .line:last-child {
+        border: 0;
+      }
+      .line span {
+        color: #66798a;
+      }
+      .line strong {
+        text-align: right;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        margin: 14px 0 6px;
+      }
+      input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccd8e0;
+        border-radius: 8px;
+        font-size: 15px;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      button {
+        border: 0;
+        border-radius: 9px;
+        padding: 13px 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .primary {
+        background: #123b55;
+        color: #fff;
+        flex: 1;
+      }
+      .secondary {
+        background: #edf2f5;
+        color: #294052;
+      }
+      .notice {
+        font-size: 12px;
+        color: #718293;
+        line-height: 1.5;
+        margin-top: 20px;
+      }
+      .status {
+        padding: 12px;
+        border-radius: 9px;
+        background: #eef7f5;
+        color: #24675c;
+        margin-top: 16px;
+        line-height: 1.5;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 420px) {
+        .card {
+          padding: 20px;
+        }
+        .actions {
+          flex-direction: column;
+        }
+      }
+    </style>
+    <style id="froventa-header-cart-fix">
+      .site-header .header-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.65rem !important;
+      }
+      .site-header .header-cart-icon {
+        position: relative !important;
+        display: inline-flex !important;
+        flex: 0 0 2.75rem !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 2.75rem !important;
+        height: 2.75rem !important;
+        padding: 0 !important;
+        border: 1px solid #dce5e1 !important;
+        border-radius: 50% !important;
+        background: #fff !important;
+        color: #01204e !important;
+        line-height: 1 !important;
+      }
+      .site-header .header-cart-icon svg {
+        display: block !important;
+        width: 1.3rem !important;
+        height: 1.3rem !important;
+      }
+      .site-header .header-cart-icon .cart-count {
+        position: absolute !important;
+        right: -0.28rem !important;
+        top: -0.28rem !important;
+        display: grid !important;
+        place-items: center !important;
+        min-width: 1.15rem !important;
+        height: 1.15rem !important;
+        padding: 0 0.18rem !important;
+        border: 2px solid #fff !important;
+        border-radius: 99px !important;
+        background: #e96701 !important;
+        color: #fff !important;
+        font-size: 0.62rem !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+      }
+      .site-header .header-cart-icon .cart-count[hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">FROVENTA<span>.</span></div>
+      <div class="sub">ICE CREAM &amp; BEVERAGE SOLUTIONS</div>
+      <h1 id="heading">Your preorder offer</h1>
+      <p class="muted" id="intro">
+        Review the offer details and create your customer account or sign in to
+        continue.
+      </p>
+      <section class="details" id="details">
+        <div class="line">
+          <span>Order reference</span><strong id="ref">—</strong>
+        </div>
+        <div class="line">
+          <span>Customer</span><strong id="customer">—</strong>
+        </div>
+        <div class="line">
+          <span>Offer total</span><strong id="total">—</strong>
+        </div>
+        <div class="line">
+          <span>Expires</span><strong id="expires">—</strong>
+        </div>
+        <div class="line">
+          <span>Requested items</span><strong id="items">—</strong>
+        </div>
+      </section>
+      <section id="account">
+        <p class="muted">
+          New customer? Create a password to set up your Froventa account.
+          Existing customers can use their account password.
+        </p>
+        <label for="password">Create or enter password</label
+        ><input
+          id="password"
+          type="password"
+          minlength="8"
+          autocomplete="new-password"
+          placeholder="At least 8 characters"
+        /><label for="confirm">Confirm password</label
+        ><input
+          id="confirm"
+          type="password"
+          minlength="8"
+          autocomplete="new-password"
+          placeholder="Re-enter password"
+        />
+        <div class="actions">
+          <button class="primary" id="continue">Continue to offer</button>
+        </div>
+      </section>
+      <section id="decision" class="hidden">
+        <p class="muted">
+          Please confirm your decision. Accepting this offer confirms the
+          revised quantities and total shown above.
+        </p>
+        <div class="actions">
+          <button class="secondary" id="decline">Decline offer</button
+          ><button class="primary" id="accept">Accept offer</button>
+        </div>
+      </section>
+      <div id="status" class="status hidden" role="status"></div>
+      <p class="notice">
+        Responses are saved in this browser and are not sent to Froventa. Contact
+        Froventa to confirm your decision.
+      </p>
+    </main>
+    <script>
+      (() => {
+        const params = new URLSearchParams(location.search),
+          token = params.get("token"),
+          key = "froventaStaffPreorders_v1";
+        let orders = [];
+        try {
+          orders = JSON.parse(localStorage.getItem(key) || "[]");
+        } catch (e) {}
+        const order = orders.find((x) => x.token === token);
+        const $ = (id) => document.getElementById(id),
+          money = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
+        function message(t) {
+          $("status").textContent = t;
+          $("status").classList.remove("hidden");
+        }
+        if (!order) {
+          $("heading").textContent = "Invitation unavailable";
+          $("intro").textContent =
+            "This invitation link is invalid or expired. Ask Froventa to resend it.";
+          $("details").classList.add("hidden");
+          $("account").classList.add("hidden");
+          message("Please contact Froventa for a new invitation.");
+          return;
+        }
+        $("ref").textContent = order.ref;
+        $("customer").textContent = order.customer;
+        $("total").textContent = order.offerTotal
+          ? money(order.offerTotal)
+          : "Pending review";
+        $("expires").textContent = order.expiresAt
+          ? new Date(order.expiresAt).toLocaleString()
+          : "Will begin when the offer is issued";
+        $("items").textContent = (
+          order.offerItems ||
+          order.requestedItems ||
+          []
+        )
+          .map((x) =>
+            typeof x === "string"
+              ? x
+              : `${x.product || x.name || "Item"} · ${x.variant || ""} × ${x.qty}`,
+          )
+          .join(" · ");
+        const existing = order.customerType === "existing";
+        $("intro").textContent = existing
+          ? "Sign in to your Froventa customer account to follow this preorder."
+          : "Create your Froventa customer account to follow this preorder.";
+        $("continue").textContent = existing
+          ? "Continue to sign in"
+          : "Create account";
+        if (
+          order.status === "Accepted" ||
+          order.status === "Declined" ||
+          order.status === "Expired"
+        ) {
+          $("account").classList.add("hidden");
+          message(
+            order.status === "Accepted"
+              ? "This offer has already been accepted."
+              : order.status === "Declined"
+                ? "This offer has been declined."
+                : "This offer has expired.",
+          );
+          return;
+        }
+        $("continue").addEventListener("click", () => {
+          const p = $("password").value,
+            c = $("confirm").value;
+          if (p.length < 8 || p !== c) {
+            message(
+              "Enter a password of at least 8 characters and confirm it correctly.",
+            );
+            return;
+          }
+          sessionStorage.setItem(
+            "froventaDemoCustomer_" + order.ref,
+            existing ? "signed-in" : "account-created",
+          );
+          $("account").classList.add("hidden");
+          if (
+            order.status === "Offer sent" &&
+            order.expiresAt &&
+            Date.now() <= new Date(order.expiresAt).getTime()
+          ) {
+            $("decision").classList.remove("hidden");
+            $("intro").textContent =
+              "Review the offer below and choose whether to accept it.";
+            message("You are signed in. Your offer has not yet been accepted.");
+          } else {
+            $("intro").textContent =
+              "Your preorder request has been received. Froventa is reviewing availability and will notify you when your offer is ready.";
+            message(
+              "Account step complete. No stock has been reserved and no offer has been accepted yet. Reopen this link when Froventa notifies you that the offer is ready.",
+            );
+          }
+        });
+        function respond(status) {
+          if (
+            !order.expiresAt ||
+            Date.now() > new Date(order.expiresAt).getTime()
+          ) {
+            message("This offer has expired. Please contact Froventa.");
+            return;
+          }
+          const latest = JSON.parse(localStorage.getItem(key) || "[]"),
+            idx = latest.findIndex(
+              (x) => x.ref === order.ref && x.token === token,
+            );
+          if (idx < 0 || latest[idx].status !== "Offer sent") {
+            message("This offer is not currently available.");
+            return;
+          }
+          latest[idx].status = status;
+          latest[idx].respondedAt = new Date().toISOString();
+          latest[idx].customerAcceptedByCustomer = true;
+          localStorage.setItem(key, JSON.stringify(latest));
+          $("decision").classList.add("hidden");
+          message(
+            status === "Accepted"
+              ? "Your acceptance is saved on this device. Contact Froventa to confirm payment instructions."
+              : "Your decline is saved on this device. Contact Froventa to confirm your response.",
+          );
+          $("heading").textContent =
+            status === "Accepted" ? "Offer accepted" : "Offer declined";
+        }
+        $("accept").addEventListener("click", () => respond("Accepted"));
+        $("decline").addEventListener("click", () => respond("Declined"));
+        if (
+          order.status === "Offer sent" &&
+          order.expiresAt &&
+          Date.now() <= new Date(order.expiresAt).getTime()
+        ) {
+          const completed = sessionStorage.getItem(
+            "froventaDemoCustomer_" + order.ref,
+          );
+          if (completed) {
+            $("account").classList.add("hidden");
+            $("decision").classList.remove("hidden");
+          } else $("account").classList.remove("hidden");
+        }
+      })();
+    </script>
+  </body>
+</html>
