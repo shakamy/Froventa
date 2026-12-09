@@ -1,0 +1,8 @@
+# Froventa Supabase project configuration
+project_id = "froventa"
+
+[db.migrations]
+enabled = true
+
+[remotes.development]
+project_id = "dqizbypkeekxkglbgywo"
