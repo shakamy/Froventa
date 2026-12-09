@@ -6,7 +6,24 @@
     <title>Froventa Admin</title>
     <link rel="stylesheet" href="assets/css/styles.css" />
   </head>
-  <body>
+  <body class="auth-locked">
+  <section id="cmsAuthGate" class="cms-auth-gate" aria-labelledby="cmsLoginTitle">
+    <div class="cms-auth-card">
+      <img class="cms-auth-logo" src="assets/froventa-footer-logo.png" alt="Froventa" />
+      <p class="cms-auth-eyebrow">FROVENTA OPERATIONS</p>
+      <h1 id="cmsLoginTitle">Staff sign in</h1>
+      <p class="cms-auth-intro">Use your assigned Froventa staff account. Customer accounts do not grant CMS access.</p>
+      <form id="cmsLoginForm" class="cms-auth-form">
+        <label for="cmsLoginEmail">Email address</label>
+        <input id="cmsLoginEmail" name="email" type="email" autocomplete="username" required />
+        <label for="cmsLoginPassword">Password</label>
+        <input id="cmsLoginPassword" name="password" type="password" autocomplete="current-password" required />
+        <button id="cmsLoginSubmit" class="primary" type="submit">Sign in</button>
+      </form>
+      <p id="cmsLoginMessage" class="cms-auth-message" role="status" aria-live="polite">Checking staff access…</p>
+      <p class="cms-auth-footnote">Staff sign-in uses Supabase when configured. Operational records in this CMS preview are still stored in this browser.</p>
+    </div>
+  </section>
     <div id="sidebarOverlay" class="sidebar-overlay" hidden></div>
     <aside class="side">
       <div class="brand">
@@ -40,16 +57,16 @@
         ><button data-name="General Settings">⚙　General Settings</button>
       </nav>
       <div class="user">
-        <b>—</b
-        ><span>Operator</span>
+        <b id="staffAvatar">—</b
+        ><span><strong id="staffIdentity">Local operator</strong><small id="staffRole">Preview</small></span>
       </div>
     </aside>
     <main>
       <header>
         <button id="menu">☰</button>
         <div>Froventa　/　<strong id="crumb">Dashboard</strong></div>
-        <span class="preview">● LOCAL WORKSPACE</span
-        ><span class="userbadge">—</span>
+        <span class="preview" id="cmsSessionBadge">LOCAL DATA · PREVIEW</span
+        ><span class="userbadge">—</span><button class="cms-logout" id="cmsLogout" type="button" hidden>Sign out</button>
       </header>
       <section id="dash">
         <div class="heading">
@@ -2599,7 +2616,7 @@
           </div>
           <div class="heading-actions">
             <button class="primary" id="addStaffBtn">
-              ＋ Add staff member
+              ＋ Add directory record
             </button>
           </div>
         </div>
@@ -2619,7 +2636,7 @@
             <div class="order-toolbar">
               <div>
                 <h2>Team members</h2>
-                <small>Control who can access the Froventa CMS.</small>
+                <small>Local directory preview. Supabase roles control CMS sign-in.</small>
               </div>
               <div class="order-filters">
                 <input
@@ -2650,9 +2667,9 @@
               </table>
             </div>
             <p class="form-hint">
-              Usernames and permission assignments are stored in this browser.
-              Passwords are never stored here; real sign-in,
-              resets and access enforcement require Supabase integration.
+              This staff directory and its permission templates are still stored in this browser.
+              CMS sign-in checks the separate Supabase staff-role table; this
+              directory does not create accounts or enforce module permissions.
             </p>
           </div>
           <div id="staffRolesPane" hidden>
@@ -3346,6 +3363,8 @@ Discover quality ice cream, refreshing beverages, trusted supplies, equipment an
       </section>
     </main>
     <div id="toast"></div>
+    <script src="assets/js/supabase-config.js"></script>
+    <script type="module" src="assets/js/auth.js"></script>
     <script src="assets/js/app.js"></script>
   </body>
 </html>
