@@ -1,52 +1,21 @@
 (() => {
-  const SESSION_KEY = "froventaCustomerSession_preview_v1";
-  const USERS_KEY = "froventaCustomerAccounts_preview_v1";
-
-  function read(key, fallback) {
+  async function updateAccountNav() {
+    const labels = document.querySelectorAll(".mobile-account-link span"), links = document.querySelectorAll(".mobile-account-link"), icons = document.querySelectorAll(".site-header .icon-btn[aria-label]");
+    let firstName = "";
     try {
-      return JSON.parse(localStorage.getItem(key) || "null") ?? fallback;
-    } catch {
-      return fallback;
-    }
+      const client = await window.FROVENTA_DB_READY;
+      const { data: { user } } = await client.auth.getUser();
+      if (user) {
+        const { data } = await client.from("customer_profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+        firstName = String(data?.full_name || "").trim().split(/\s+/)[0] || "";
+      }
+    } catch { /* Account navigation stays available if auth is temporarily offline. */ }
+    const label = firstName || "Account", accessibleName = firstName ? `Account for ${firstName}` : "Account";
+    labels.forEach((element) => { element.textContent = label; });
+    links.forEach((element) => element.setAttribute("aria-label", accessibleName));
+    icons.forEach((element) => { element.setAttribute("aria-label", accessibleName); element.title = accessibleName; });
   }
-
-  function updateAccountNav() {
-    const session = read(SESSION_KEY, null);
-    const users = read(USERS_KEY, []);
-    const user = Array.isArray(users)
-      ? users.find((item) => item?.id === session?.userId)
-      : null;
-    const firstName =
-      typeof user?.name === "string" ? user.name.trim().split(/\s+/)[0] : "";
-    const label = firstName || "Account";
-    const accessibleName = firstName ? `Account for ${firstName}` : "Account";
-
-    document
-      .querySelectorAll(".mobile-account-link span")
-      .forEach((element) => {
-        element.textContent = label;
-      });
-    document.querySelectorAll(".mobile-account-link").forEach((element) => {
-      element.setAttribute("aria-label", accessibleName);
-    });
-    document
-      .querySelectorAll(".site-header .icon-btn[aria-label]")
-      .forEach((element) => {
-        element.setAttribute("aria-label", accessibleName);
-        element.title = accessibleName;
-      });
-  }
-
+  window.addEventListener("froventa:db-ready", updateAccountNav);
   window.addEventListener("froventa:account-updated", updateAccountNav);
-  window.addEventListener("storage", updateAccountNav);
-  window.addEventListener("pageshow", updateAccountNav);
-  const accountRoot = document.getElementById("accountRoot");
-  if (accountRoot) {
-    new MutationObserver(updateAccountNav).observe(accountRoot, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-  }
-  updateAccountNav();
+  document.addEventListener("DOMContentLoaded", updateAccountNav);
 })();

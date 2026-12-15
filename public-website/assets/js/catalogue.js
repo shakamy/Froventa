@@ -1,5 +1,6 @@
-(() => {
+ (async () => {
   "use strict";
+  await window.FROVENTA_SHARED_READY;
   const kind = document.body.dataset.catalogue;
   const img = (id, w = 1100) =>
     String(id || "").startsWith("data:")
@@ -7,8 +8,9 @@
       : `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=88`;
   // Product listings come from CMS records; no catalogue records are seeded.
   const data = { creamery: [], supplies: [], equipment: [] };
-  const cmsProducts = window.FROVENTA_SHARED?.publishedCreamery?.() || [];
-  if (cmsProducts.length) data.creamery = cmsProducts;
+  const cmsProducts = window.FROVENTA_SHARED?.products || [];
+  const divisionForKind = { creamery: "Creamery & Café", supplies: "Supplies", equipment: "Equipment" };
+  for (const [key, division] of Object.entries(divisionForKind)) data[key] = cmsProducts.filter((product) => product.division === division);
   const cmsPrices = {};
   (data.creamery || []).forEach((p) => {
     if (p.cmsPrices) cmsPrices[p.id] = p.cmsPrices;
@@ -27,32 +29,11 @@
     drag = null,
     lastFocus = null;
   const money = (n) => "₦" + Number(n).toLocaleString("en-NG");
-  const PREORDERS_KEY = "froventaCustomerPreorders_preview_v1",
-    CUSTOMER_SESSION = "froventaCustomerSession_preview_v1",
-    CUSTOMER_USERS = "froventaCustomerAccounts_preview_v1";
-  const readLocal = (k, d) => {
-    try {
-      return JSON.parse(localStorage.getItem(k) || "null") ?? d;
-    } catch {
-      return d;
-    }
-  };
-  function stockInfo(item, variant) {
-    if (!item.cmsManaged) return { known: false, available: null };
-    const rows = readLocal("froventaInventoryBalances_v1", []);
-    const row = rows.find(
-      (x) =>
-        (x.productId === item.id || x.product === item.name) &&
-        x.variant === variant,
-    );
-    if (!row) return { known: false, available: null };
-    return {
-      known: true,
-      available: Math.max(
-        0,
-        (Number(row.onHand) || 0) - (Number(row.reserved) || 0),
-      ),
-    };
+  async function preorderEligible(item, variant) {
+    const record = (item.variantRecords || []).find((v) => v.name === variant);
+    if (!record?.preorderEnabled) return false;
+    const { data, error } = await window.froventaSupabase.rpc("customer_preorder_eligible", { p_variant_id: record.id });
+    return !error && data === true;
   }
   function variantCanPreorder(item, variant) {
     const v = (item.variantRecords || []).find((x) => x.name === variant);
@@ -63,45 +44,22 @@
       v.availability !== "Unavailable"
     );
   }
-  function signedInCustomer() {
-    const session = readLocal(CUSTOMER_SESSION, null);
-    if (!session) return null;
-    return (
-      readLocal(CUSTOMER_USERS, []).find((u) => u.id === session.userId) || null
-    );
-  }
-  function requestPreorder(item, variant, qty, preferredDate = "") {
-    const user = signedInCustomer();
+  async function requestPreorder(item, variant, qty, preferredDate = "") {
+    const client = window.froventaSupabase;
+    const { data: { user } } = await client.auth.getUser();
     if (!user) {
       const next = encodeURIComponent(location.pathname + location.search);
       location.href = `account.html?next=${next}&reason=preorder`;
       return false;
     }
     const n = Math.max(1, Math.min(99, Number(qty) || 1));
-    const requests = readLocal(PREORDERS_KEY, []);
-    const request = {
-      id: "FPR-" + Date.now().toString(36).toUpperCase(),
-      customerId: user.id,
-      customerName: user.name,
-      customerEmail: user.email,
-      customerPhone: user.phone,
-      productId: item.id,
-      productName: item.name,
-      variant,
-      quantity: n,
-      preferredDate,
-      status: "Submitted",
-      submittedAt: new Date().toISOString(),
-      statusHistory: [
-        {
-          status: "Submitted",
-          at: new Date().toISOString(),
-          note: "Request received; no stock has been reserved.",
-        },
-      ],
-    };
-    requests.unshift(request);
-    localStorage.setItem(PREORDERS_KEY, JSON.stringify(requests));
+    const record = item.variantRecords.find((v) => v.name === variant);
+    const { error } = await client.rpc("customer_submit_preorder_request", {
+      p_variant_id: record.id,
+      p_quantity: n,
+      p_preferred_date: preferredDate || null,
+    });
+    if (error) { toast(error.message || "This preorder request could not be submitted."); return false; }
     toast(
       "Preorder request submitted. No payment or stock deduction has occurred.",
     );
@@ -119,7 +77,7 @@
       : "Price on request";
   };
   if (document.body.dataset.productDetail === "true") {
-    renderProductPage();
+    await renderProductPage();
     return;
   }
   function toast(msg) {
@@ -129,7 +87,7 @@
     clearTimeout(window._catalogueToast);
     window._catalogueToast = setTimeout(() => t.classList.remove("show"), 2600);
   }
-  function renderProductPage() {
+  async function renderProductPage() {
     const params = new URLSearchParams(location.search),
       division = params.get("division") || "creamery",
       id = params.get("id");
@@ -152,12 +110,8 @@
       `<a href="index.html">Home</a> / <a href="${division}.html">${divisionName}</a> / ${item.name}`;
     root.innerHTML = `<div class="product-detail-shell"><section class="product-gallery-panel"><div class="product-main-image"><img id="detailMainImage" src="${item.images[0]}" alt="Product image for ${item.name}"></div><div class="product-detail-thumbs">${item.images.map((src, i) => `<button type="button" data-detail-image="${i}" class="${i === 0 ? "active" : ""}" style="background-image:url('${src}')" aria-label="View product image ${i + 1}"></button>`).join("")}</div></section><section class="product-info-panel"><span class="product-category">${item.cat.toUpperCase()}</span><h1>${item.name}</h1><p class="product-short-desc">${item.desc}</p>${isCreamery ? `<div class="product-detail-price" id="detailPrice">${priceRange(item)}</div><span class="product-price-note">Variant price range. Select an option to see its exact price.</span>` : `<div class="product-detail-price">Request a quotation</div><span class="product-price-note">Pricing and availability are confirmed by Froventa.</span>`}<div class="product-detail-specs">${item.specs.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>${isCreamery ? `<div class="multi-variant-picker"><h3>Choose your variants</h3><p class="variant-picker-note">Add one or more sizes of this product to the same cart.</p>${item.variants.map((v, i) => `<div class="variant-buy-row"><div><b>${v}</b><small>Unit price</small></div><strong>${money(variantPrice(item, v))}</strong><label class="variant-qty-label">Qty<input class="detail-variant-qty" data-variant="${v}" type="number" min="0" max="99" value="0" inputmode="numeric" aria-label="Quantity for ${v}"></label></div>`).join("")}</div><div class="product-add-summary"><span>Selected total</span><strong id="detailSelectedTotal">₦0</strong></div><button class="btn btn-primary product-add-cart" id="detailAddCart" type="button">Add selected variants to cart</button><p class="product-info-note">Add products to your cart and review your selection before proceeding. Availability is confirmed before an order is finalized.</p>` : `<button class="btn btn-primary product-add-cart" id="detailRequest" type="button">Request availability / quotation</button><p class="product-info-note">Froventa coordinates sourcing. Supplier identity and sourcing costs are not displayed to customers.</p>`}</section><aside class="delivery-panel"><h2>Delivery & service information</h2><div class="delivery-location">⌖ Delivery location</div><div class="delivery-option"><b>Delivery estimate</b><p>Enter your location during order processing for delivery availability and charges.</p></div><div class="delivery-option"><b>Availability</b><p>${isCreamery ? "Stock and serving options are confirmed before your order is accepted." : "Availability is confirmed after your enquiry."}</p></div><div class="delivery-option"><b>Need assistance?</b><p>Contact Froventa for product guidance and order support.</p><a href="contact.html">Contact us ↗</a></div></aside></div><section class="product-detail-description"><h2>Product details</h2>${item.details.map(([h, t]) => `<h3>${h}</h3><p>${t}</p>`).join("")}<p class="product-info-note">Product information is maintained by Froventa.</p></section>`;
     if (isCreamery && item.cmsManaged) {
-      const eligible = item.variantRecords.filter(
-        (v) =>
-          variantCanPreorder(item, v.name) &&
-          stockInfo(item, v.name).known &&
-          stockInfo(item, v.name).available === 0,
-      );
+      const eligible = [];
+      for (const v of item.variantRecords) if (await preorderEligible(item, v.name)) eligible.push(v);
       if (eligible.length) {
         const panel = document.createElement("section");
         panel.className = "preorder-panel";
@@ -170,7 +124,7 @@
               item,
               panel.querySelector("#preorderVariant").value,
               panel.querySelector("#preorderQty").value,
-              panel.querySelector("#preorderDate").value,
+              panel.querySelector("#preorderDate")?.value || "",
             ),
           );
       }
@@ -197,7 +151,7 @@
       document
         .querySelectorAll(".detail-variant-qty")
         .forEach((inp) => inp.addEventListener("input", updateSelected));
-      $("detailAddCart").addEventListener("click", () => {
+      $("detailAddCart").addEventListener("click", async () => {
         const selections = [
           ...document.querySelectorAll(".detail-variant-qty"),
         ].map((inp) => ({
@@ -208,7 +162,7 @@
           toast("Choose at least one variant and quantity");
           return;
         }
-        addVariantLines(item, selections);
+        await addVariantLines(item, selections);
         toast("Selected variants added to cart");
       });
     } else
@@ -256,13 +210,13 @@
           .join("")
       : '<div class="catalogue-empty">No matching listings. Try another search or category.</div>';
     grid.querySelectorAll("[data-quick-add]").forEach((btn) =>
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const item = products.find((p) => p.id === btn.dataset.quickAdd);
         const select = grid.querySelector(
           `.quick-variant[data-product="${item.id}"]`,
         );
         const variant = item.variants[Number(select.value)] || item.variants[0];
-        addVariantLines(item, [{ variant, qty: 1 }]);
+        await addVariantLines(item, [{ variant, qty: 1 }]);
         btn.textContent = "Added ✓";
         btn.classList.add("is-added");
         toast(`${item.name} · ${variant} added to cart`);
@@ -355,7 +309,7 @@
       document
         .querySelectorAll(".preview-variant-qty")
         .forEach((inp) => inp.addEventListener("input", updateTotal));
-      $("addBasket").addEventListener("click", () => {
+      $("addBasket").addEventListener("click", async () => {
         const selections = [
           ...document.querySelectorAll(".preview-variant-qty"),
         ].map((inp) => ({
@@ -366,7 +320,7 @@
           toast("Choose at least one variant and quantity");
           return;
         }
-        addVariantLines(selected, selections);
+        await addVariantLines(selected, selections);
         closeModals();
         toast("Selected variants added to cart");
       });
@@ -375,87 +329,43 @@
         openRequest(selected),
       );
   }
-  function addVariantLines(item, selections) {
-    let cart = [];
-    try {
-      cart = JSON.parse(localStorage.getItem("froventa_public_cart") || "[]");
-    } catch {
-      cart = [];
-    }
+  async function addVariantLines(item, selections) {
     const rejected = [];
-    selections
-      .filter((x) => x.qty > 0)
-      .forEach(({ variant, qty }) => {
-        const stock = stockInfo(item, variant);
-        if (item.cmsManaged && (!stock.known || stock.available < qty)) {
-          rejected.push(variant);
-          return;
-        }
-        const key = item.id + "-" + variant;
-        const found = cart.find((x) => x.catalogueKey === key);
-        if (found)
-          found.qty = Math.min(
-            99,
-            (Number(found.qty) || 0) + Math.min(99, Number(qty) || 0),
-          );
-        else
-          cart.push({
-            id: item.id,
-            name: item.name + " · " + variant,
-            price: variantPrice(item, variant),
-            img: item.thumb,
-            qty: Math.min(99, Number(qty) || 0),
-            variant,
-            desc: item.desc,
-            catalogueKey: key,
-            division: "creamery",
-            availableVariants: item.variants.map((v) => ({
-              name: v,
-              price: variantPrice(item, v),
-            })),
-          });
-      });
-    localStorage.setItem("froventa_public_cart", JSON.stringify(cart));
-    window.dispatchEvent(new Event("froventa:cart-updated"));
-    if (rejected.length)
-      toast(
-        "Not added: stock is unavailable or stock records are missing for " +
-          rejected.join(", "),
-      );
-  }
-  function addToBasket() {
-    const n = Math.max(1, Math.min(20, Number($("previewQty").value) || 1));
-    const variant = $("previewVariant").value;
-    let cart = JSON.parse(localStorage.getItem("froventa_public_cart") || "[]");
-    const key = selected.id + "-" + variant;
-    const found = cart.find((x) => x.catalogueKey === key);
-    if (found) found.qty += n;
-    else
-      cart.push({
-        id: selected.id,
-        name: selected.name + " · " + variant,
-        price: variantPrice(selected, variant),
-        img: selected.thumb,
-        qty: n,
-        variant,
-        desc: selected.desc,
-        catalogueKey: key,
-        division: "creamery",
-      });
-    localStorage.setItem("froventa_public_cart", JSON.stringify(cart));
-    closeModals();
-    toast(`${selected.name} added to your basket`);
-  }
-  function openRequest(p) {
+    for (const { variant, qty } of selections.filter((x) => x.qty > 0)) {
+      const record = (item.variantRecords || []).find((v) => v.name === variant);
+      if (!record?.id || record.availability === "Unavailable") { rejected.push(variant); continue; }
+      try {
+        const ok = await window.FROVENTA_CART.add(record.id, Math.min(99, Number(qty) || 0));
+        if (!ok) return false;
+      } catch { rejected.push(variant); }
+    }
+    if (rejected.length) toast("Could not add: " + rejected.join(", ") + ". Sign in or check availability.");
+    return rejected.length === 0;
+  }  function openRequest(p) {
     $("requestContent").innerHTML =
-      `<p class="eyebrow">FROVENTA ${kind.toUpperCase()}</p><h2 id="requestTitle">Request availability / quotation</h2><p class="request-intro">Tell us what you need for <b>${p.name}</b>. Froventa will confirm available options, specifications, quantity requirements and delivery terms.</p><form class="request-form" id="productRequestForm"><input type="hidden" name="product" value="${p.name}"><label>Your name<input name="name" required autocomplete="name"></label><label>Email address<input name="email" type="email" required autocomplete="email"></label><label>WhatsApp number<input name="phone" required autocomplete="tel"></label><label>Quantity / requirements<textarea name="requirements" placeholder="Quantity, preferred specification or brand, intended use and any questions."></textarea></label><label>Delivery location<input name="location" autocomplete="street-address" placeholder="City / delivery area"></label><button class="btn btn-primary" type="submit">Submit enquiry ↗</button></form><p class="preview-disclaimer">This enquiry form is not connected. Your details will not be sent or stored.</p>`;
+      `<p class="eyebrow">FROVENTA ${kind.toUpperCase()}</p><h2 id="requestTitle">Request availability / quotation</h2><p class="request-intro">Tell us what you need for <b>${p.name}</b>. Froventa will confirm available options, specifications, quantity requirements and delivery terms.</p><form class="request-form" id="productRequestForm"><input type="hidden" name="product" value="${p.name}"><label>Your name<input name="name" required autocomplete="name"></label><label>Email address<input name="email" type="email" required autocomplete="email"></label><label>WhatsApp number<input name="phone" required autocomplete="tel"></label><label>Quantity / requirements<textarea name="requirements" placeholder="Quantity, preferred specification or brand, intended use and any questions."></textarea></label><label>Delivery location<input name="location" autocomplete="street-address" placeholder="City / delivery area"></label><button class="btn btn-primary" type="submit">Submit enquiry ↗</button></form><p class="preview-disclaimer">Your enquiry is saved securely for the Froventa team to review.</p>`;
     $("productPreview").hidden = true;
     $("requestModal").hidden = false;
     $("requestClose").focus();
-    $("productRequestForm").addEventListener("submit", (e) => {
+    $("productRequestForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      closeModals();
-      toast("Enquiry sending is not connected yet. Contact Froventa directly.");
+      const values = Object.fromEntries(new FormData(e.currentTarget));
+      try {
+        const client = await window.FROVENTA_DB_READY;
+        const { data, error } = await client.rpc("submit_product_inquiry", {
+          p_product_id: p.id,
+          p_product_name: p.name,
+          p_division: kind === "supplies" ? "Supplies" : "Equipment",
+          p_full_name: values.name,
+          p_email: values.email,
+          p_whatsapp: values.phone,
+          p_requirements: values.requirements || "",
+          p_delivery_location: values.location || "",
+        });
+        if (error) throw error;
+        closeModals();
+        toast(`Enquiry ${data} was sent to Froventa.`);
+      } catch (error) { toast(error.message || "Your enquiry could not be submitted."); }
     });
   }
   function closeModals() {

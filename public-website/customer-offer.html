@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <link rel="icon" type="image/png" href="assets/froventa-browser-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -186,6 +187,9 @@
     </style>
   </head>
   <body>
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/supabase-client.js"></script>
+    <script src="assets/js/cart-store.js"></script>
     <main class="card">
       <div class="brand">FROVENTA<span>.</span></div>
       <div class="sub">ICE CREAM &amp; BEVERAGE SOLUTIONS</div>
@@ -212,30 +216,9 @@
         </div>
       </section>
       <section id="account">
-        <p class="muted">
-          New customer? Create a password to set up your Froventa account.
-          Existing customers can use their account password.
-        </p>
-        <label for="password">Create or enter password</label
-        ><input
-          id="password"
-          type="password"
-          minlength="8"
-          autocomplete="new-password"
-          placeholder="At least 8 characters"
-        /><label for="confirm">Confirm password</label
-        ><input
-          id="confirm"
-          type="password"
-          minlength="8"
-          autocomplete="new-password"
-          placeholder="Re-enter password"
-        />
-        <div class="actions">
-          <button class="primary" id="continue">Continue to offer</button>
-        </div>
-      </section>
-      <section id="decision" class="hidden">
+        <p class="muted">Sign in to the Froventa customer account linked to this preorder. New customers can create an account first.</p>
+        <div class="actions"><a class="primary" id="signInLink" href="account.html">Sign in</a><a class="secondary" id="createAccountLink" href="account.html?tab=signup">Create account</a></div>
+      </section>      <section id="decision" class="hidden">
         <p class="muted">
           Please confirm your decision. Accepting this offer confirms the
           revised quantities and total shown above.
@@ -247,152 +230,10 @@
       </section>
       <div id="status" class="status hidden" role="status"></div>
       <p class="notice">
-        Responses are saved in this browser and are not sent to Froventa. Contact
-        Froventa to confirm your decision.
+        Your response is recorded securely in your Froventa account.
       </p>
     </main>
-    <script>
-      (() => {
-        const params = new URLSearchParams(location.search),
-          token = params.get("token"),
-          key = "froventaStaffPreorders_v1";
-        let orders = [];
-        try {
-          orders = JSON.parse(localStorage.getItem(key) || "[]");
-        } catch (e) {}
-        const order = orders.find((x) => x.token === token);
-        const $ = (id) => document.getElementById(id),
-          money = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
-        function message(t) {
-          $("status").textContent = t;
-          $("status").classList.remove("hidden");
-        }
-        if (!order) {
-          $("heading").textContent = "Invitation unavailable";
-          $("intro").textContent =
-            "This invitation link is invalid or expired. Ask Froventa to resend it.";
-          $("details").classList.add("hidden");
-          $("account").classList.add("hidden");
-          message("Please contact Froventa for a new invitation.");
-          return;
-        }
-        $("ref").textContent = order.ref;
-        $("customer").textContent = order.customer;
-        $("total").textContent = order.offerTotal
-          ? money(order.offerTotal)
-          : "Pending review";
-        $("expires").textContent = order.expiresAt
-          ? new Date(order.expiresAt).toLocaleString()
-          : "Will begin when the offer is issued";
-        $("items").textContent = (
-          order.offerItems ||
-          order.requestedItems ||
-          []
-        )
-          .map((x) =>
-            typeof x === "string"
-              ? x
-              : `${x.product || x.name || "Item"} · ${x.variant || ""} × ${x.qty}`,
-          )
-          .join(" · ");
-        const existing = order.customerType === "existing";
-        $("intro").textContent = existing
-          ? "Sign in to your Froventa customer account to follow this preorder."
-          : "Create your Froventa customer account to follow this preorder.";
-        $("continue").textContent = existing
-          ? "Continue to sign in"
-          : "Create account";
-        if (
-          order.status === "Accepted" ||
-          order.status === "Declined" ||
-          order.status === "Expired"
-        ) {
-          $("account").classList.add("hidden");
-          message(
-            order.status === "Accepted"
-              ? "This offer has already been accepted."
-              : order.status === "Declined"
-                ? "This offer has been declined."
-                : "This offer has expired.",
-          );
-          return;
-        }
-        $("continue").addEventListener("click", () => {
-          const p = $("password").value,
-            c = $("confirm").value;
-          if (p.length < 8 || p !== c) {
-            message(
-              "Enter a password of at least 8 characters and confirm it correctly.",
-            );
-            return;
-          }
-          sessionStorage.setItem(
-            "froventaDemoCustomer_" + order.ref,
-            existing ? "signed-in" : "account-created",
-          );
-          $("account").classList.add("hidden");
-          if (
-            order.status === "Offer sent" &&
-            order.expiresAt &&
-            Date.now() <= new Date(order.expiresAt).getTime()
-          ) {
-            $("decision").classList.remove("hidden");
-            $("intro").textContent =
-              "Review the offer below and choose whether to accept it.";
-            message("You are signed in. Your offer has not yet been accepted.");
-          } else {
-            $("intro").textContent =
-              "Your preorder request has been received. Froventa is reviewing availability and will notify you when your offer is ready.";
-            message(
-              "Account step complete. No stock has been reserved and no offer has been accepted yet. Reopen this link when Froventa notifies you that the offer is ready.",
-            );
-          }
-        });
-        function respond(status) {
-          if (
-            !order.expiresAt ||
-            Date.now() > new Date(order.expiresAt).getTime()
-          ) {
-            message("This offer has expired. Please contact Froventa.");
-            return;
-          }
-          const latest = JSON.parse(localStorage.getItem(key) || "[]"),
-            idx = latest.findIndex(
-              (x) => x.ref === order.ref && x.token === token,
-            );
-          if (idx < 0 || latest[idx].status !== "Offer sent") {
-            message("This offer is not currently available.");
-            return;
-          }
-          latest[idx].status = status;
-          latest[idx].respondedAt = new Date().toISOString();
-          latest[idx].customerAcceptedByCustomer = true;
-          localStorage.setItem(key, JSON.stringify(latest));
-          $("decision").classList.add("hidden");
-          message(
-            status === "Accepted"
-              ? "Your acceptance is saved on this device. Contact Froventa to confirm payment instructions."
-              : "Your decline is saved on this device. Contact Froventa to confirm your response.",
-          );
-          $("heading").textContent =
-            status === "Accepted" ? "Offer accepted" : "Offer declined";
-        }
-        $("accept").addEventListener("click", () => respond("Accepted"));
-        $("decline").addEventListener("click", () => respond("Declined"));
-        if (
-          order.status === "Offer sent" &&
-          order.expiresAt &&
-          Date.now() <= new Date(order.expiresAt).getTime()
-        ) {
-          const completed = sessionStorage.getItem(
-            "froventaDemoCustomer_" + order.ref,
-          );
-          if (completed) {
-            $("account").classList.add("hidden");
-            $("decision").classList.remove("hidden");
-          } else $("account").classList.remove("hidden");
-        }
-      })();
-    </script>
-  </body>
+    <script src="assets/js/customer-offer.js"></script>
+
+</body>
 </html>

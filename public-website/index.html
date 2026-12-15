@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <link rel="icon" type="image/png" href="assets/froventa-browser-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -71,6 +72,9 @@
     </style>
   </head>
   <body>
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/supabase-client.js"></script>
+    <script src="assets/js/cart-store.js"></script>
     <div class="announcement">
       A little more joy in every scoop.
       <a href="creamery-products.html"
@@ -427,8 +431,7 @@
           <div>
             <label>Order type</label
             ><select name="orderType">
-              <option>Available stock</option>
-              <option>Preorder request</option>
+              <option>Available stock request</option>
             </select>
           </div>
           <div>
@@ -439,8 +442,7 @@
           <span>Items subtotal</span><b id="checkoutTotal">₦0</b>
         </div>
         <p class="fine-print">
-          This request is not sent to Froventa. Availability, delivery charges
-          and order confirmation require direct confirmation from Froventa.
+          Your request will be saved to your account for Froventa to review. It is not an accepted order and does not reserve stock.
         </p>
         <button class="btn btn-primary full">
           Submit order request <span>→</span>
@@ -480,12 +482,13 @@
         </button>
       </form>
       <p class="fine-print">
-        The application service is not connected yet. This form has not been submitted.
+        Applications are saved securely so the Froventa team can follow up.
       </p>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="assets/js/shared-preview.js"></script>
     <script src="assets/js/app.js"></script>
     <script src="assets/js/cart-ui.js"></script>
     <script src="assets/js/account-nav.js"></script>
-  </body>
+</body>
 </html>

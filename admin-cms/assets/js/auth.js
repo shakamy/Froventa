@@ -8,7 +8,6 @@ const staffIdentity = document.getElementById("staffIdentity");
 const staffRole = document.getElementById("staffRole");
 const staffAvatar = document.getElementById("staffAvatar");
 const config = window.FROVENTA_SUPABASE_CONFIG || {};
-const isLocalPreview = ["localhost", "127.0.0.1"].includes(location.hostname);
 const roleNames = {
   owner: "Owner",
   admin: "Administrator",
@@ -23,17 +22,16 @@ function setMessage(text, kind = "info") {
   message.dataset.state = kind;
 }
 
-function unlockWorkspace(label, role = "Preview") {
+function unlockWorkspace(label, role = "Staff") {
   gate.hidden = true;
   document.body.classList.remove("auth-locked");
   sessionBadge.textContent = label;
-  staffIdentity.textContent =
-    label === "LOCAL PREVIEW" ? "Local operator" : currentEmail;
+  staffIdentity.textContent = currentEmail;
   staffRole.textContent = role;
   staffAvatar.textContent = (staffIdentity.textContent || "F")
     .slice(0, 1)
     .toUpperCase();
-  logout.hidden = label === "LOCAL PREVIEW";
+  logout.hidden = false;
 }
 
 function lockWorkspace(note = "Sign in with your assigned staff account.") {
@@ -70,17 +68,12 @@ const configured =
   !/ADD_SUPABASE|YOUR_|PLACEHOLDER/i.test(key);
 
 if (!configured) {
-  if (isLocalPreview) {
-    unlockWorkspace("LOCAL PREVIEW");
-    sessionBadge.textContent = "LOCAL DATA · PREVIEW";
-  } else {
-    form.hidden = true;
-    setMessage(
-      "Setup needed: add the Supabase publishable key in assets/js/supabase-config.js, then redeploy.",
-      "error",
-    );
-    sessionBadge.textContent = "LOGIN NOT CONFIGURED";
-  }
+  form.hidden = true;
+  setMessage(
+    "CMS database connection is not configured. Add the Supabase publishable key and reload.",
+    "error",
+  );
+  sessionBadge.textContent = "DATABASE NOT CONFIGURED";
 } else if (isPrivilegedKey(key)) {
   form.hidden = true;
   setMessage(
@@ -95,12 +88,30 @@ if (!configured) {
 let currentEmail = "Staff";
 let authClient;
 
+const authCookieStorage = {
+  getItem(key) {
+    const prefix = encodeURIComponent(key) + "=";
+    const entry = document.cookie.split("; ").find((part) => part.startsWith(prefix));
+    return entry ? decodeURIComponent(entry.slice(prefix.length)) : null;
+  },
+  setItem(key, value) {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  },
+  removeItem(key) {
+    document.cookie = `${encodeURIComponent(key)}=; Path=/; Max-Age=0; SameSite=Lax`;
+  },
+};
+
 async function initializeSupabaseAuth() {
   try {
     const { createClient } = await import(
       "https://esm.sh/@supabase/supabase-js@2",
     );
-    authClient = createClient(config.url, key);
+    authClient = createClient(config.url, key, {
+      auth: { storage: authCookieStorage, persistSession: true, autoRefreshToken: true },
+    });
+    window.froventaSupabase = authClient;
     const { data, error } = await authClient.auth.getSession();
     if (error) throw error;
     if (data.session) await verifyStaffAccess();
@@ -143,7 +154,8 @@ async function verifyStaffAccess() {
       return false;
     }
     currentEmail = userData.user.email || "Froventa staff";
-    unlockWorkspace("LOCAL DATA · STAFF", roleNames[role]);
+    unlockWorkspace("STAFF ACCESS ACTIVE", roleNames[role]);
+    window.dispatchEvent(new CustomEvent("froventa:staff-ready", { detail: { role } }));
     return true;
   } catch {
     await authClient.auth.signOut();

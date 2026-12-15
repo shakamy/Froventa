@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <link rel="icon" type="image/png" href="assets/froventa-browser-icon.png" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Froventa Admin</title>
@@ -9,10 +10,9 @@
   <body class="auth-locked">
   <section id="cmsAuthGate" class="cms-auth-gate" aria-labelledby="cmsLoginTitle">
     <div class="cms-auth-card">
-      <img class="cms-auth-logo" src="assets/froventa-footer-logo.png" alt="Froventa" />
+      <img class="cms-auth-logo" src="assets/froventa-horizontal-logo.png" alt="Froventa" />
       <p class="cms-auth-eyebrow">FROVENTA OPERATIONS</p>
       <h1 id="cmsLoginTitle">Staff sign in</h1>
-      <p class="cms-auth-intro">Use your assigned Froventa staff account. Customer accounts do not grant CMS access.</p>
       <form id="cmsLoginForm" class="cms-auth-form">
         <label for="cmsLoginEmail">Email address</label>
         <input id="cmsLoginEmail" name="email" type="email" autocomplete="username" required />
@@ -21,10 +21,9 @@
         <button id="cmsLoginSubmit" class="primary" type="submit">Sign in</button>
       </form>
       <p id="cmsLoginMessage" class="cms-auth-message" role="status" aria-live="polite">Checking staff access…</p>
-      <p class="cms-auth-footnote">Staff sign-in uses Supabase when configured. Operational records in this CMS preview are still stored in this browser.</p>
     </div>
   </section>
-    <div id="sidebarOverlay" class="sidebar-overlay" hidden></div>
+  <div id="sidebarOverlay" class="sidebar-overlay" hidden></div>
     <aside class="side">
       <div class="brand">
         <img
@@ -58,14 +57,14 @@
       </nav>
       <div class="user">
         <b id="staffAvatar">—</b
-        ><span><strong id="staffIdentity">Local operator</strong><small id="staffRole">Preview</small></span>
+        ><span><strong id="staffIdentity">Staff</strong><small id="staffRole"></small></span>
       </div>
     </aside>
     <main>
       <header>
         <button id="menu">☰</button>
         <div>Froventa　/　<strong id="crumb">Dashboard</strong></div>
-        <span class="preview" id="cmsSessionBadge">LOCAL DATA · PREVIEW</span
+        <span class="preview" id="cmsSessionBadge">CHECKING STAFF ACCESS</span
         ><span class="userbadge">—</span><button class="cms-logout" id="cmsLogout" type="button" hidden>Sign out</button>
       </header>
       <section id="dash">
@@ -238,7 +237,7 @@
             </button>
           </div>
           <div class="assignment-status" id="assignmentStatus">
-            Assignments are stored in this browser.
+            Order assignment is unavailable until its database workflow is connected.
           </div>
         </article>
         <article class="panel order-workspace">
@@ -837,22 +836,6 @@
                       d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v3h16v-3"
                     />
                   </svg></button
-                ><label
-                  class="secondary file-button"
-                  for="importInventoryBackup"
-                  >Import backup</label
-                ><input
-                  id="importInventoryBackup"
-                  type="file"
-                  accept="application/json,.json"
-                  hidden
-                /><button
-                  class="danger"
-                  id="clearInventoryLocalData"
-                  type="button"
-                >
-                  Delete local inventory data
-                </button>
               </div>
             </div>
             <div class="order-kpis product-kpis">
@@ -888,7 +871,7 @@
             <p class="muted-inline">
               Historical purchase costs remain attached to their purchase
               records. Current stock valuation uses the latest received purchase
-              cost. Export a backup before clearing local data.
+              cost.
             </p>
           </div>
         </article>
@@ -1159,6 +1142,7 @@
                 >Publication status<select id="pPublish">
                   <option>Draft</option>
                   <option>Published</option>
+                <option>Archived</option>
                 </select></label
               >
             </div>
@@ -2636,7 +2620,7 @@
             <div class="order-toolbar">
               <div>
                 <h2>Team members</h2>
-                <small>Local directory preview. Supabase roles control CMS sign-in.</small>
+                <small>Staff accounts are managed through Supabase Auth and assigned database roles.</small>
               </div>
               <div class="order-filters">
                 <input
@@ -2667,9 +2651,9 @@
               </table>
             </div>
             <p class="form-hint">
-              This staff directory and its permission templates are still stored in this browser.
-              CMS sign-in checks the separate Supabase staff-role table; this
-              directory does not create accounts or enforce module permissions.
+              Staff invitations and role changes use Supabase Auth and the
+              database staff-role table. This directory is unavailable until
+              its trusted server workflow is connected.
             </p>
           </div>
           <div id="staffRolesPane" hidden>
@@ -2677,8 +2661,8 @@
               <div>
                 <h2>Role permissions</h2>
                 <p>
-                  These are the access templates used when assigning a role. —
-                  retains full access.
+                  Database role checks are authoritative. Permission templates
+                  shown here do not grant or enforce access.
                 </p>
               </div>
             </div>
@@ -2715,7 +2699,7 @@
               >
             </div>
             <button class="secondary" id="clearStaffAudit" type="button">
-              Clear local log
+              Clear session log
             </button>
           </div>
           <div id="staffAuditRows" class="staff-audit-rows"></div>
@@ -3233,10 +3217,9 @@ Discover quality ice cream, refreshing beverages, trusted supplies, equipment an
           </aside>
         </div>
         <div class="website-footnote">
-          <strong>Publishing and integration:</strong> Content is saved in this
-          browser. Live publishing, image uploads, page
-          routing, SEO metadata delivery and public-site synchronization will be
-          connected through the database and website deployment workflow.
+          <strong>Publishing and integration:</strong> Content drafts are saved
+          in the database. Live publishing, page routing, SEO delivery and
+          public-site synchronization still require a deployment workflow.
         </div>
       </section>
 

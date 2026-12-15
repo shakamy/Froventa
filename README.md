@@ -1,17 +1,18 @@
-# Froventa Website and Operations CMS v19
+# Froventa Website and Operations CMS v19 — backend migration in progress
 
-Froventa's customer website and operations CMS use plain HTML, CSS and vanilla JavaScript. The Supabase migration is a reviewed starting point; it has not been applied and the frontends are not connected to a live database.
+The project keeps its plain HTML/CSS/vanilla JavaScript architecture. Customer accounts, cart, checkout requests, preorders and forms use Supabase. CMS catalogue, preorder offers, inventory, purchase records, settings and media are being connected to database functions. The CMS must not be considered fully live until each migration is deployed and the unfinished sections below have server workflows.
 
 ## Run locally
 
-From this project folder, start a static web server (for example, `python -m http.server 8000`) and open `/public-website/` or `/admin-cms/` at `http://localhost:8000`. Use the same browser and origin for both applications when testing shared browser storage. No build step or package installation is required.
+From this project folder, start a static web server (for example, `python -m http.server 8000`) and open `/public-website/` or `/admin-cms/` at `http://localhost:8000`. No build step or package installation is required.
 
 ## Data and integration status
 
-- Website, CMS and account data are stored in the current browser with `localStorage`; they are not synchronized to other browsers or devices.
-- No Supabase project credentials are included. The migration under `backend/supabase/migrations/` is not live and must be reviewed and applied deliberately in a configured project.
-- Do not enter real customer, payment or staff credentials into this local build.
-- No seeded product, customer, order or inventory records are included. The storefront starts empty until approved records are added.
+- Shopper and CMS business records must be persisted in Supabase; the source contains no `localStorage`, `sessionStorage` or IndexedDB data paths.
+- The public Supabase publishable key remains a placeholder in each frontend and must be configured before live use. Never place a secret/service-role key in browser code.
+- Database migrations are source files; deploy them through the configured Supabase GitHub workflow and confirm each run in its logs.
+- Start with a clean database. No sample shopper, order, inventory or payment records should be imported.
+- A browser cookie is used for the Supabase Auth session in the static frontends. Shopper and operational records are stored in the database. A server-managed HttpOnly session requires a server-side authentication proxy.
 
 ## Folder map
 
@@ -19,7 +20,7 @@ From this project folder, start a static web server (for example, `python -m htt
 - `admin-cms/` — administration workspace. Open `index.html`.
 - `public-website/assets/css/` — public website stylesheets.
 - `public-website/assets/js/` — public website scripts.
-- `public-website/assets/config/` — local configuration fallback.
+- `public-website/assets/config/` — public configuration files.
 - `public-website/assets/` — official Froventa logo and image assets.
 - `admin-cms/assets/css/` — CMS stylesheets.
 - `admin-cms/assets/js/` — CMS application script.
@@ -27,31 +28,31 @@ From this project folder, start a static web server (for example, `python -m htt
 - `backend/README.md` — agreed Supabase + permanent offline SQLite architecture and migration boundaries.
 - `docs/` — see individual application documentation.
 
-## v19 database integration foundation
+## Current backend status
 - The Business Plan Development decisions are recorded as architecture requirements: Supabase runs live operations; an offline SQLite application keeps the permanent history.
 - Added an initial Supabase/Postgres schema migration for accounts, products, variants, preorders/offers, unified orders, payments, fulfilment, inventory movements/reservations and monthly archive batches.
 - Customer row-level access and published catalogue reads are included. Privileged writes remain server-side work.
-- This package is not connected to Supabase. The website and CMS still use localStorage. Do not treat the migration as applied or live.
+- Customer account, cart, immediate-order request, preorder and form flows use Supabase code paths. CMS product/catalogue, inventory/purchase, preorder review/offer, settings and media paths also use Supabase functions/storage.
+- CMS payments, order status/fulfilment, pickup locations, Academy management, Supplies/Equipment, staff invitations/permissions, order assignments, and website publishing still need server-side workflows. These areas must not be used to record live business changes.
 - Monthly archive eligibility is based on completion month and a six-month retention window. Offline import, reconciliation, verification and a separate backup must succeed before permanent online cleanup.
 
-## Local workspace settings
+## Workspace notes
 
 - No WhatsApp destination is preconfigured; enter Froventa’s business number in General Settings before using checkout.
-- CMS General Settings stores explicitly entered contact details and notification preferences in that browser's local storage.
+- CMS General Settings saves contact details and notification preferences in the database.
 - Product variants are configured per product in Products & Catalogue. Variant names and measurements are editable; stock remains managed in Inventory & Purchases.
 - Each product variant now has an administrator-controlled **Allow pre-order** switch in the CMS.
 - The six agreed order statuses are documented in General Settings. No sample customer, transaction, stock or product records are seeded.
 
-## v18 customer order tracking
+## Customer account tracking
 - The account dashboard combines immediate checkout order records and customer preorder requests under the account email/customer ID.
-- Immediate order cards show reference, items, quantities, line totals, subtotal, estimated delivery fee, total, fulfilment choice/address, and the locally recorded status timeline.
-- Preorder cards show request details, offer amount/items when available, offer revision history, payment state, and request/status timeline.
-- Immediate checkout records are created only when the customer prepares the WhatsApp order message. Their initial status is **Message prepared**; this is not confirmation that Froventa received or accepted the order.
-- Tracking records remain in same-browser localStorage. The CMS does not currently publish immediate-order status, payment verification, or pickup/delivery progress into the customer account.
+- Customer order and preorder views are account scoped. Immediate checkout submits a request for staff review; it is not accepted until confirmed in the live order workflow.
+- Preorder offers reserve only currently available stock for 24 hours; acceptance and stock deduction are database controlled.
+- Staff payment verification, immediate-request conversion, fulfilment events and complete customer status timelines remain unfinished.
 
-## Important boundary
+## Historical version notes
 
-The CMS and public website do not yet share settings or data automatically because Supabase/API integration has not been connected. General Settings and variant configuration save in the CMS browser. Live authentication, server-side stock validation/reservations, pre-order customer eligibility, order persistence, transactional email, staff messages, permissions and CMS-to-website publishing require backend integration.
+Sections below describe earlier local-preview increments and are retained as project history. They do not describe the current integration or permission model. Use the current backend status above and `backend/README.md` for the active implementation and deployment boundaries.
 
 
 ## v14 — Local CMS/public-site preview connection

@@ -1,21 +1,18 @@
 (() => {
-  const KEY = "froventa_public_cart";
-  function read() {
+  async function update() {
     try {
-      return JSON.parse(localStorage.getItem(KEY) || "[]");
+      const items = await window.FROVENTA_CART.refresh();
+      const count = items.reduce((n, item) => n + (Number(item.qty) || 0), 0);
+      document.querySelectorAll("[data-cart-count],#cartCount").forEach((el) => {
+        el.textContent = count > 99 ? "99+" : String(count);
+        el.hidden = count === 0;
+      });
     } catch {
-      return [];
+      document.querySelectorAll("[data-cart-count],#cartCount").forEach((el) => { el.textContent = "0"; el.hidden = true; });
     }
   }
-  function update() {
-    const count = read().reduce((n, x) => n + (Number(x.qty) || 0), 0);
-    document.querySelectorAll("[data-cart-count],#cartCount").forEach((el) => {
-      el.textContent = count > 99 ? "99+" : String(count);
-      el.hidden = count === 0;
-    });
-  }
-  window.addEventListener("storage", update);
+  window.addEventListener("froventa:db-ready", update);
   window.addEventListener("froventa:cart-updated", update);
-  document.addEventListener("visibilitychange", update);
-  update();
+  window.addEventListener("froventa:account-updated", update);
+  document.addEventListener("DOMContentLoaded", update);
 })();

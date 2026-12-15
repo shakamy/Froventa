@@ -183,6 +183,9 @@ document
   .getElementById("backOrders")
   .addEventListener("click", () => go("Orders & Preorders"));
 const money = (n) => "₦" + Math.max(0, Math.round(n)).toLocaleString("en-NG");
+let activeReviewRef = "";
+let activeReviewRequestId = "";
+let staffPreorderRecords = [];
 function recalcOffer() {
   let subtotal = 0;
   document.querySelectorAll(".review-item").forEach((row) => {
@@ -259,669 +262,137 @@ document.getElementById("subVariant")?.addEventListener("change", () => {
     Number(v?.price) || Number(row?.dataset.cost) || 0;
   recalcOffer();
 });
-document
-  .getElementById("saveDraft")
-  .addEventListener("click", () =>
-    note("Draft saved."),
-  );
-const preorderOfferKey = "froventaPreorderOffers_v1";
-function readPreorderOffers() {
-  try {
-    return JSON.parse(localStorage.getItem(preorderOfferKey) || "{}");
-  } catch (e) {
-    return {};
-  }
-}
-function writePreorderOffers(data) {
-  localStorage.setItem(preorderOfferKey, JSON.stringify(data));
-}
+let activeOffer = null;
 function setReviewOrderStatus(status) {
-  const row =
-    document.querySelector(
-      `#ordersTable tbody tr[data-order-ref="${activeReviewRef}"]`,
-    ) || document.querySelector("#ordersTable tbody tr.open-review-row");
+  const row = document.querySelector('#ordersTable tbody tr[data-order-ref="' + activeReviewRef + '"]');
   if (row) {
     row.dataset.status = status;
     const pill = row.querySelector(".pill");
-    if (pill) {
-      pill.textContent = status;
-      pill.className =
-        "pill " +
-        (status === "Offer sent"
-          ? "offer"
-          : status === "Awaiting payment"
-            ? "pending"
-            : status === "Declined"
-              ? "delivery"
-              : "pending");
-    }
+    if (pill) pill.textContent = status;
   }
-  try {
-    const staff = JSON.parse(
-        localStorage.getItem("froventaStaffPreorders_v1") || "[]",
-      ),
-      o = staff.find((x) => x.ref === activeReviewRef);
-    if (o?.customerRequestId) {
-      const requests = JSON.parse(
-          localStorage.getItem("froventaCustomerPreorders_preview_v1") || "[]",
-        ),
-        r = requests.find((x) => x.id === o.customerRequestId);
-      if (r) {
-        r.status = status;
-        r.staffReference = o.ref;
-        r.statusHistory = r.statusHistory || [];
-        r.statusHistory.push({
-          status,
-          at: new Date().toISOString(),
-          note: "Updated by Froventa staff.",
-        });
-        localStorage.setItem(
-          "froventaCustomerPreorders_preview_v1",
-          JSON.stringify(requests),
-        );
-      }
-    }
-  } catch (e) {}
+  const reviewPill = document.querySelector(".review-heading .pill");
+  if (reviewPill) reviewPill.textContent = status;
 }
-
-function releasePreorderOffer(offer, status) {
-  offer.reservationIds.forEach((id) => {
-    const r = stockReservations.find((x) => x.id === id);
-    if (!r || r.status !== "Reserved") return;
-    const row = inventoryRows().find(
-      (x) => x.dataset.product === r.product && x.dataset.variant === r.variant,
-    );
-    if (!row) return;
-    const previous = Number(row.dataset.onhand);
-    row.dataset.reserved = String(
-      Math.max(0, Number(row.dataset.reserved) - r.qty),
-    );
-    r.status = "Released";
-    r.completedAt = new Date().toISOString();
-    writeInventoryMovement(
-      row,
-      "Order reservation released",
-      -r.qty,
-      previous,
-      previous,
-      offer.orderRef,
-      Number(row.dataset.cost) || 0,
-      { reservationId: r.id, reason: status },
-    );
-    updateInventoryRow(row);
-  });
-  offer.status = status;
-  offer.respondedAt = new Date().toISOString();
-  const staffRows = JSON.parse(
-    localStorage.getItem("froventaStaffPreorders_v1") || "[]",
-  );
-  const staffOrder = staffRows.find((x) => x.ref === offer.orderRef);
-  if (staffOrder) {
-    staffOrder.status = status;
-    staffOrder.respondedAt = offer.respondedAt;
-    localStorage.setItem(
-      "froventaStaffPreorders_v1",
-      JSON.stringify(staffRows),
-    );
-    const orderRow = document.querySelector(
-      `#ordersTable tbody tr[data-order-ref="${offer.orderRef}"]`,
-    );
-    if (orderRow) {
-      orderRow.dataset.status = status;
-      const pill = orderRow.querySelector(".pill");
-      if (pill) pill.textContent = status;
-    }
-  }
-  saveReservations();
-  saveInventorySnapshot();
-  saveInventoryHistory();
-  renderReservations();
-  refreshReservationProducts();
-  updateInventoryMetrics();
-  filterInventory();
-}
-function expireLocalOffers() {
-  const offers = readPreorderOffers(),
-    now = Date.now();
-  Object.values(offers).forEach((o) => {
-    if (o.status === "Offer sent" && new Date(o.expiresAt).getTime() <= now)
-      releasePreorderOffer(o, "Expired");
-  });
-  writePreorderOffers(offers);
-}
-let activeReviewRef = "";
-function recordCustomerOfferResponse(accept) {
-  const offers = readPreorderOffers(),
-    offer = offers[activeReviewRef];
-  if (!offer || offer.status !== "Offer sent") {
-    note("There is no active offer awaiting a response.");
-    return;
-  }
-  if (Date.now() >= new Date(offer.expiresAt).getTime()) {
-    releasePreorderOffer(offer, "Expired");
-    offers[activeReviewRef] = offer;
-    writePreorderOffers(offers);
-    renderOfferResponse();
-    note("The offer has expired and its reservations were released.");
-    return;
-  }
-  if (accept) {
-    for (const id of offer.reservationIds) {
-      const r = stockReservations.find((x) => x.id === id),
-        row =
-          r &&
-          inventoryRows().find(
-            (x) =>
-              x.dataset.product === r.product &&
-              x.dataset.variant === r.variant,
-          );
-      if (
-        !r ||
-        r.status !== "Reserved" ||
-        !row ||
-        Number(row.dataset.reserved) < r.qty ||
-        (!r.backorderApproved && Number(row.dataset.onhand) < r.qty)
-      ) {
-        note("A reservation is inconsistent. Acceptance was not processed.");
-        return;
-      }
-    }
-    offer.reservationIds.forEach((id) => {
-      const r = stockReservations.find((x) => x.id === id),
-        row = inventoryRows().find(
-          (x) =>
-            x.dataset.product === r.product && x.dataset.variant === r.variant,
-        ),
-        previous = Number(row.dataset.onhand);
-      row.dataset.onhand = String(previous - r.qty);
-      row.dataset.reserved = String(Number(row.dataset.reserved) - r.qty);
-      r.status = "Fulfilled";
-      r.completedAt = new Date().toISOString();
-      writeInventoryMovement(
-        row,
-        "Confirmed order deduction",
-        -r.qty,
-        previous,
-        previous - r.qty,
-        offer.orderRef,
-        Number(row.dataset.cost) || 0,
-        { reservationId: r.id },
-      );
-    });
-    offer.status = "Accepted";
-    offer.respondedAt = new Date().toISOString();
-    setReviewOrderStatus("Awaiting payment");
-    note(
-      "Customer acceptance simulated. Reserved quantities have been deducted from stock.",
-    );
-  } else {
-    releasePreorderOffer(offer, "Declined");
-    setReviewOrderStatus("Declined");
-    note("Customer decline simulated. Reserved stock has been released.");
-  }
-  offers[activeReviewRef] = offer;
-  writePreorderOffers(offers);
-  const staff = JSON.parse(
-    localStorage.getItem("froventaStaffPreorders_v1") || "[]",
-  );
-  const so = staff.find((x) => x.ref === activeReviewRef);
-  if (so) {
-    so.status = offer.status;
-    so.respondedAt = offer.respondedAt;
-    localStorage.setItem("froventaStaffPreorders_v1", JSON.stringify(staff));
-    const tr = document.querySelector(
-      `#ordersTable tbody tr[data-order-ref="${activeReviewRef}"]`,
-    );
-    if (tr) {
-      tr.dataset.status = offer.status;
-      const pill = tr.querySelector(".pill");
-      if (pill) pill.textContent = offer.status;
-    }
-  }
-  saveReservations();
-  saveInventorySnapshot();
-  saveInventoryHistory();
-  renderReservations();
-  refreshReservationProducts();
-  updateInventoryMetrics();
-  filterInventory();
-  renderOfferResponse();
-}
-function renderOfferResponse() {
-  const panel = document.getElementById("offerResponsePanel"),
-    offer = readPreorderOffers()[activeReviewRef];
-  if (!offer) {
-    panel.hidden = true;
-    return;
-  }
+function renderOfferResponse(offer = activeOffer) {
+  const panel = document.getElementById("offerResponsePanel");
+  if (!offer) { panel.hidden = true; return; }
   panel.hidden = false;
-  document.getElementById("offerResponseTitle").textContent =
-    offer.status === "Offer sent"
-      ? "Offer sent — awaiting customer"
-      : offer.status === "Accepted"
-        ? "Customer accepted — payment due"
-        : `Offer ${offer.status.toLowerCase()}`;
-  let message =
-    offer.status === "Offer sent"
-      ? `Reserved stock is held until ${new Date(offer.expiresAt).toLocaleString()}. The customer must respond before expiry.`
-      : `Offer ${offer.status.toLowerCase()} on ${new Date(offer.respondedAt || offer.expiresAt).toLocaleString()}.`;
-  if (offer.status === "Accepted") {
-    let accounts = [];
-    try {
-      accounts = JSON.parse(
-        localStorage.getItem("froventaPaymentAccounts_v1") || "[]",
-      );
-    } catch (e) {}
-    accounts = accounts.filter((a) => a.active !== false);
-    message +=
-      "\n\nPAYMENT INSTRUCTIONS\nUse order reference " +
-      offer.orderRef +
-      " as payment narration.\n" +
-      (accounts.length
-        ? accounts
-            .map((a) => `${a.bank}\n${a.accountName}\n${a.accountNumber}`)
-            .join("\n\n")
-        : "No active bank account is configured. Add an account in Payment Settings before sending instructions.") +
-      "\n\nStaff must verify funds in the actual bank account before marking payment verified.";
-  }
-  document.getElementById("offerResponseText").textContent = message;
-  document.getElementById("acceptCustomerOffer").disabled = true;
-  document.getElementById("declineCustomerOffer").disabled = true;
+  const title = document.getElementById("offerResponseTitle");
+  const message = document.getElementById("offerResponseText");
+  title.textContent = offer.status === "Offer sent"
+    ? "Offer sent — awaiting customer"
+    : offer.status === "Accepted"
+      ? "Customer accepted — payment due"
+      : "Offer " + String(offer.status || "").toLowerCase();
+  message.textContent = offer.status === "Offer sent"
+    ? "The customer must respond through their Froventa account before " + new Date(offer.expires_at).toLocaleString() + "."
+    : offer.status === "Accepted"
+      ? "The customer's acceptance is recorded. Payment remains due and must be verified by staff."
+      : "The offer status is " + offer.status + ".";
   document.getElementById("acceptCustomerOffer").hidden = true;
   document.getElementById("declineCustomerOffer").hidden = true;
-  let sendBtn = document.getElementById("sendPreorderPaymentInstructions");
-  if (!sendBtn) {
-    sendBtn = document.createElement("button");
-    sendBtn.type = "button";
-    sendBtn.id = "sendPreorderPaymentInstructions";
-    sendBtn.className = "primary";
-    sendBtn.textContent = "Prepare payment instructions";
-    panel.appendChild(sendBtn);
-    sendBtn.addEventListener("click", () => {
-      const current = readPreorderOffers()[activeReviewRef];
-      if (!current || current.status !== "Accepted") {
-        note(
-          "Payment instructions are available only after customer acceptance.",
-        );
-        return;
-      }
-      const rows = JSON.parse(
-          localStorage.getItem("froventaStaffPreorders_v1") || "[]",
-        ),
-        customer = rows.find((x) => x.ref === activeReviewRef);
-      if (!customer || (!customer.phone && !customer.email)) {
-        note(
-          "Add a customer WhatsApp number or email before sending payment instructions.",
-        );
-        return;
-      }
-      let accounts = [];
-      try {
-        accounts = JSON.parse(
-          localStorage.getItem("froventaPaymentAccounts_v1") || "[]",
-        );
-      } catch (e) {}
-      accounts = accounts.filter((a) => a.active !== false);
-      if (!accounts.length) {
-        note(
-          "Add at least one active payment account before sending instructions.",
-        );
-        return;
-      }
-      const details = accounts
-        .map((a) => `${a.bank}\n${a.accountName}\n${a.accountNumber}`)
-        .join("\n\n");
-      const msg = `Hello ${customer.customer}, thank you for accepting Froventa preorder ${current.orderRef}.\n\nOffer total: ${money(current.total)}\n\nPAYMENT DETAILS\nPlease pay to any account below and use ${current.orderRef} as payment narration.\n\n${details}\n\nPlease send your payment receipt to this chat. Froventa staff will verify the payment against the actual account before confirming it.\n\nFroventa | Ice Cream & Beverage Solutions`;
-      if (customer.phone) {
-        const digits = customer.phone.replace(/\D/g, "");
-        const wa = digits.startsWith("0") ? "234" + digits.slice(1) : digits;
-        window.open(
-          "https://wa.me/" + wa + "?text=" + encodeURIComponent(msg),
-          "_blank",
-          "noopener",
-        );
-      } else {
-        location.href =
-          "mailto:" +
-          encodeURIComponent(customer.email) +
-          "?subject=" +
-          encodeURIComponent("Payment instructions for " + current.orderRef) +
-          "&body=" +
-          encodeURIComponent(msg);
-      }
-      note("Payment message prepared. Review it and tap Send.");
-    });
-  }
-  sendBtn.hidden = offer.status !== "Accepted";
+  document.getElementById("sendPreorderPaymentInstructions")?.remove();
 }
-document.getElementById("issueOffer").addEventListener("click", () => {
-  const hasSub = [...document.querySelectorAll(".decision")].some(
-    (x) => x.value === "Substituted",
-  );
-  if (
-    hasSub &&
-    document.querySelectorAll(".decision option:checked").length &&
-    [...document.querySelectorAll(".review-item .decision")].filter(
-      (x) => x.value === "Substituted",
-    ).length > 1
-  ) {
-    note(
-      "Only one proposed substitution can be included in an offer. Handle additional substitutions in separate customer-approved revisions.",
-    );
-    return;
-  }
-  if (
-    hasSub &&
-    (!document.getElementById("subProduct").value ||
-      !document.getElementById("subVariant").value ||
-      !document.getElementById("subPrice").value)
-  ) {
-    note(
-      "Select an available substitute product and variant, then confirm its price and quantity.",
-    );
-    return;
-  }
-  const existing = readPreorderOffers()[activeReviewRef];
-  if (existing && existing.status === "Offer sent") {
-    note("This order already has an active offer.");
-    return;
-  }
-  if (
-    existing &&
-    existing.status === "Change request review" &&
-    localStorage.getItem("froventaChangeRequests_v1")
-  ) {
-    const req = JSON.parse(
-      localStorage.getItem("froventaChangeRequests_v1") || "{}",
-    );
-    if (req[activeReviewRef] !== "Approved") {
-      note(
-        "Approve the customer change request before issuing a revised offer.",
-      );
-      return;
-    }
-  }
-  const nextVersion = existing ? (Number(existing.version) || 1) + 1 : 1;
-  const requested = [];
-  let total = 0;
-  document.querySelectorAll(".review-item").forEach((item) => {
-    const decision = item.querySelector(".decision").value,
-      qty = Number(item.querySelector(".approved").value) || 0,
-      price = Number(item.querySelector(".unit-price").dataset.price) || 0;
-    if (decision !== "Rejected" && qty > 0) {
-      let name = item.querySelector(".item-info strong").textContent,
-        variant = item
-          .querySelector(".item-info small")
-          .textContent.split(" · ")[0]
-          .trim(),
-        finalQty = qty,
-        finalPrice = price;
-      if (decision === "Substituted") {
-        name = document.getElementById("subProduct").value;
-        variant = document.getElementById("subVariant").value;
-        finalQty = Number(document.getElementById("subQty").value) || qty;
-        finalPrice = Number(document.getElementById("subPrice").value);
-        if (
-          !name ||
-          !variant ||
-          !Number.isFinite(finalPrice) ||
-          finalPrice < 0
-        ) {
-          note("Select a valid substitute product and variant.");
-          return;
-        }
-      }
-      requested.push({
-        name,
-        variant,
-        qty: finalQty,
-        price: finalPrice,
-        decision,
-        reason: item.querySelector(".reason")?.value.trim() || "",
-      });
-      total += finalQty * finalPrice;
-    }
-  });
-  if (!requested.length) {
-    note("Approve at least one item before issuing an offer.");
-    return;
-  }
-  const grouped = new Map();
-  for (const item of requested) {
-    const row = inventoryRows().find(
-      (r) =>
-        r.dataset.product === item.name &&
-        r.dataset.variant.toLowerCase() === item.variant.toLowerCase(),
-    );
-    if (!row) {
-      note(
-        `Inventory record not found for ${item.name} · ${item.variant}. No offer was issued.`,
-      );
-      return;
-    }
-    const key = item.name + "\u0000" + item.variant.toLowerCase(),
-      entry = grouped.get(key) || { item: { ...item, qty: 0 }, row };
-    entry.item.qty += item.qty;
-    grouped.set(key, entry);
-  }
-  const prepared = [...grouped.values()];
-  for (const { item, row } of prepared) {
-    const available = Number(row.dataset.onhand) - Number(row.dataset.reserved);
-    if (item.qty > available) {
-      note(
-        `Only ${available} units of ${item.name} · ${item.variant} are available across this offer. Reduce the approved quantity before issuing.`,
-      );
-      return;
-    }
-  }
-  if (
-    !confirm(
-      "Issue this revised offer and temporarily reserve the approved quantities for 24 hours?",
-    )
-  )
-    return;
-  const now = new Date(),
-    orderRef = activeReviewRef,
-    reservationIds = [];
-  prepared.forEach(({ item, row }, i) => {
-    const previous = Number(row.dataset.onhand),
-      id = "RSV-" + Date.now().toString(36).toUpperCase() + "-" + i;
-    row.dataset.reserved = String(Number(row.dataset.reserved) + item.qty);
-    updateInventoryRow(row);
-    const r = {
-      id,
-      orderRef,
-      product: item.name,
-      variant: item.variant,
-      qty: item.qty,
-      status: "Reserved",
-      backorderApproved: false,
-      createdAt: now.toISOString(),
-      offerVersion: nextVersion,
-    };
-    stockReservations.unshift(r);
-    reservationIds.push(id);
-    writeInventoryMovement(
-      row,
-      "Order stock reserved",
-      item.qty,
-      previous,
-      previous,
-      orderRef,
-      Number(row.dataset.cost) || 0,
-      { reservationId: id },
-    );
-  });
-  const fee = Number(document.getElementById("deliveryFee").value) || 0,
-    offers = readPreorderOffers();
-  if (existing) {
-    const h = JSON.parse(
-      localStorage.getItem("froventaOfferHistory_v1") || "{}",
-    );
-    h[orderRef] = h[orderRef] || [];
-    h[orderRef].push({
-      version: existing.version || 1,
-      status: existing.status,
-      issuedAt: existing.issuedAt,
-      expiresAt: existing.expiresAt,
-      total: existing.total,
-    });
-    localStorage.setItem("froventaOfferHistory_v1", JSON.stringify(h));
-  }
-  offers[orderRef] = {
-    orderRef,
-    status: "Offer sent",
-    version: nextVersion,
-    items: requested,
-    subtotal: total,
-    deliveryFee: fee,
-    total: total + fee,
-    issuedAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
-    reservationIds,
-  };
-  writePreorderOffers(offers);
-  saveReservations();
-  saveInventorySnapshot();
-  saveInventoryHistory();
-  renderReservations();
-  refreshReservationProducts();
-  updateInventoryMetrics();
-  filterInventory();
-  setReviewOrderStatus("Offer sent");
+async function loadLiveOffer() {
+  if (!window.froventaSupabase || !activeReviewRequestId) { activeOffer = null; renderOfferResponse(); return; }
+  const { data, error } = await window.froventaSupabase.from("preorder_offers")
+    .select("id,version,status,subtotal_ngn,delivery_fee_ngn,total_ngn,expires_at,responded_at")
+    .eq("request_id", activeReviewRequestId).order("version", { ascending: false }).limit(1).maybeSingle();
+  activeOffer = error ? null : data;
   renderOfferResponse();
-  note("Offer issued locally. Approved quantities are reserved for 24 hours.");
-  const staff = JSON.parse(
-      localStorage.getItem("froventaStaffPreorders_v1") || "[]",
-    ),
-    o = staff.find((x) => x.ref === orderRef);
-  if (o) {
-    const token =
-      o.token ||
-      (crypto.randomUUID
-        ? crypto.randomUUID()
-        : "FRV-" +
-          Date.now().toString(36) +
-          "-" +
-          Math.random().toString(36).slice(2)
-      ).replace(/[^a-zA-Z0-9-]/g, "");
-    o.status = "Offer sent";
-    o.offerTotal = total + fee;
-    o.offerItems = requested;
-    o.offerSubtotal = total;
-    o.deliveryFee = fee;
-    o.token = token;
-    o.expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
-    o.offerIssuedAt = now.toISOString();
-    localStorage.setItem("froventaStaffPreorders_v1", JSON.stringify(staff));
-    if (o.customerRequestId) {
-      const requests = JSON.parse(
-          localStorage.getItem("froventaCustomerPreorders_preview_v1") || "[]",
-        ),
-        r = requests.find((x) => x.id === o.customerRequestId);
-      if (r) {
-        r.status = "Offer sent";
-        r.staffReference = o.ref;
-        r.offerTotal = total + fee;
-        r.offerExpiresAt = o.expiresAt;
-        r.offerItems = requested;
-        r.statusHistory = r.statusHistory || [];
-        r.statusHistory.push({
-          status: "Offer sent",
-          at: new Date().toISOString(),
-          note: "A revised offer is ready for customer review.",
-        });
-        localStorage.setItem(
-          "froventaCustomerPreorders_preview_v1",
-          JSON.stringify(requests),
-        );
-      }
+}
+document.getElementById("saveDraft").addEventListener("click", () =>
+  note("Offer drafts are not saved yet. No browser copy was created."),
+);
+document.getElementById("issueOffer").addEventListener("click", async () => {
+  if (!window.froventaSupabase || !activeReviewRequestId) {
+    note("Select a customer preorder from the connected queue first.");
+    return;
+  }
+  const hasSub = [...document.querySelectorAll(".review-item .decision")].some((x) => x.value === "Substituted");
+  if (hasSub && (!document.getElementById("subProduct").value || !document.getElementById("subVariant").value || !document.getElementById("subPrice").value)) {
+    note("Choose an available substitute and enter its price and quantity.");
+    return;
+  }
+  const items = [];
+  for (const row of document.querySelectorAll(".review-item")) {
+    const requestItemId = row.dataset.requestItemId;
+    if (!requestItemId) { note("This request line cannot be matched to its database record."); return; }
+    const decision = row.querySelector(".decision").value;
+    const requested = Number(row.querySelector(".requested").value) || 1;
+    let quantity = decision === "Rejected" ? requested : Number(row.querySelector(".approved").value);
+    let variantId = row.dataset.variantId;
+    let price = Number(row.querySelector(".unit-price").dataset.price) || 0;
+    if (decision === "Substituted") {
+      quantity = Number(document.getElementById("subQty").value);
+      const productName = document.getElementById("subProduct").value;
+      const variantName = document.getElementById("subVariant").value;
+      const product = productRecords.find((p) => p.name === productName);
+      const variant = product?.variants.find((v) => v.name === variantName);
+      variantId = variant?.variant_id || variant?.id;
+      price = Number(document.getElementById("subPrice").value);
     }
-    const url = new URL("customer-offer.html", location.href);
-    url.searchParams.set("token", token);
-    const link = url.href;
-    const msg = `Hello ${o.customer}, Froventa has reviewed your preorder ${o.ref}. Your offer total is ${money(total + fee)}. Review and accept or decline here: ${link}\n\nThis offer expires in 24 hours.`;
-    if (o.phone) {
-      const digits = o.phone.replace(/\D/g, "");
+    if (!Number.isInteger(quantity) || quantity < 1 || !variantId || !Number.isFinite(price) || price < 0) {
+      note("Check every approved quantity, price and substitution before issuing.");
+      return;
+    }
+    const reason = row.querySelector(".reason")?.value.trim() || "";
+    items.push({
+      request_item_id: requestItemId,
+      variant_id: variantId,
+      quantity,
+      unit_price_ngn: decision === "Rejected" ? 0 : price,
+      decision,
+      decision_note: reason,
+    });
+  }
+  const fee = Number(document.getElementById("deliveryFee").value) || 0;
+  if (!Number.isInteger(fee) || fee < 0) { note("Delivery fee must be a whole number of zero or more."); return; }
+  if (!confirm("Issue this offer? Supabase will recheck stock and reserve approved quantities for 24 hours.")) return;
+  const button = document.getElementById("issueOffer");
+  button.disabled = true;
+  try {
+    const { data, error } = await window.froventaSupabase.rpc("staff_issue_preorder_offer", {
+      p_request_id: activeReviewRequestId,
+      p_items: items,
+      p_delivery_fee_ngn: fee,
+    });
+    if (error) throw error;
+    const customer = staffPreorderRecords.find((r) => r.id === activeReviewRequestId);
+    const config = window.FROVENTA_SUPABASE_CONFIG || {};
+    if (!config.publicWebsiteUrl) throw new Error("Set the customer website URL in the CMS Supabase configuration before sending offers.");
+    const link = new URL("customer-offer.html", config.publicWebsiteUrl);
+    link.searchParams.set("token", data.token);
+    const total = Number(data.total_ngn) || 0;
+    const text = "Hello " + (customer?.customer || "Froventa customer") + ", Froventa has reviewed your preorder " + activeReviewRef + ". Your offer total is " + money(total) + ". Review and accept or decline using your Froventa account: " + link.href + "\n\nThe offer expires in 24 hours.";
+    if (customer?.phone) {
+      const digits = customer.phone.replace(/\D/g, "");
       const wa = digits.startsWith("0") ? "234" + digits.slice(1) : digits;
-      window.open(
-        "https://wa.me/" + wa + "?text=" + encodeURIComponent(msg),
-        "_blank",
-        "noopener",
-      );
-    } else if (o.email) {
-      window.location.href =
-        "mailto:" +
-        encodeURIComponent(o.email) +
-        "?subject=" +
-        encodeURIComponent("Your Froventa preorder offer " + o.ref) +
-        "&body=" +
-        encodeURIComponent(msg);
+      window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+    } else if (customer?.email) {
+      location.href = "mailto:" + encodeURIComponent(customer.email) +
+        "?subject=" + encodeURIComponent("Your Froventa preorder offer " + activeReviewRef) +
+        "&body=" + encodeURIComponent(text);
     }
-    const tr = document.querySelector(
-      `#ordersTable tbody tr[data-order-ref=\"${orderRef}\"]`,
-    );
-    if (tr) {
-      tr.dataset.status = "Offer sent";
-      const pill = tr.querySelector(".pill");
-      if (pill) pill.textContent = "Offer sent";
-      const action = tr.querySelector("[data-preorder-action]");
-      if (action) action.textContent = "View invitation";
-    }
+    setReviewOrderStatus("Offer sent");
+    activeOffer = {
+      status: "Offer sent",
+      total_ngn: data.total_ngn,
+      expires_at: data.expires_at,
+    };
+    loadLiveOffer();
+    note("Offer and 24-hour stock reservation were saved in Supabase.");
+    await syncCustomerWebsitePreorders();
+  } catch (error) {
+    note(error.message || "The offer was not issued. No local offer was saved.");
+  } finally {
+    button.disabled = false;
   }
 });
-document
-  .getElementById("acceptCustomerOffer")
-  .addEventListener("click", () => recordCustomerOfferResponse(true));
-document
-  .getElementById("declineCustomerOffer")
-  .addEventListener("click", () => recordCustomerOfferResponse(false));
-// Reconcile customer decisions made on the invitation page when the CMS is reopened.
-function reconcileCustomerPreorderResponses() {
-  let staff = [];
-  try {
-    staff = JSON.parse(
-      localStorage.getItem("froventaStaffPreorders_v1") || "[]",
-    );
-  } catch (e) {}
-  const offers = readPreorderOffers();
-  let changed = false;
-  staff.forEach((o) => {
-    const offer = offers[o.ref];
-    if (
-      offer &&
-      offer.status === "Offer sent" &&
-      (o.status === "Accepted" || o.status === "Declined") &&
-      o.customerAcceptedByCustomer === true
-    ) {
-      activeReviewRef = o.ref;
-      recordCustomerOfferResponse(o.status === "Accepted");
-      changed = true;
-    }
-  });
-  return changed;
-}
-renderOfferResponse();
-document.querySelectorAll(".decision").forEach((el) =>
-  el.addEventListener("change", () => {
-    const row = el.closest(".review-item");
-    const reason = row.querySelector(".reason");
-    if (el.value === "Rejected") {
-      row.querySelector(".approved").value = 0;
-      if (!reason) {
-        const input = document.createElement("input");
-        input.className = "reason";
-        input.placeholder = "Reason for rejection";
-        el.parentElement.appendChild(input);
-      }
-    } else if (reason) reason.remove();
-    document.getElementById("substitutionBox").hidden = ![
-      ...document.querySelectorAll(".decision"),
-    ].some((x) => x.value === "Substituted");
-    recalcOffer();
-  }),
-);
-
+document.getElementById("acceptCustomerOffer").hidden = true;
+document.getElementById("declineCustomerOffer").hidden = true;
+function expireLocalOffers() {}
+function reconcileCustomerPreorderResponses() {}
 // Assign stable IDs to locally saved products that do not already have one.
 document.querySelectorAll("#productsTable tbody tr").forEach((r, i) => {
   r.dataset.productId = "FRV-P" + String(i + 1).padStart(5, "0");
@@ -1053,15 +524,15 @@ document.getElementById("categoryList").addEventListener("click", (e) => {
 });
 refreshCategoryControls();
 
-// Products & Catalogue: local-only interactive prototype with saved product/variant records.
+// Products & Catalogue: backend-only for authorized staff.
 const productModal = document.getElementById("productModal");
 let editingProductRow = null,
-  productTab = "All";
+  productTab = "All",
+  catalogueDatabaseReady = false;
 let nextProductId = 5;
 function generateProductId() {
   return "FRV-P" + String(nextProductId++).padStart(5, "0");
 }
-const productStorageKey = "froventaCreameryProducts_v2";
 const productRecords = [];
 function variantRowMarkup(v = {}) {
   return `<tr><td><input placeholder="e.g. 1 L tub" value="${escAcademy(v.measurement || v.name || "")}"></td><td><input type="number" min="0" placeholder="Selling price" value="${v.price ?? ""}"></td><td><input type="number" min="0" placeholder="Unit cost" value="${v.cost ?? ""}"></td><td><input placeholder="SKU" value="${escAcademy(v.sku || "")}"></td><td><select aria-label="Variant availability"><option ${!v.availability || v.availability === "Available" ? "selected" : ""}>Available</option><option ${v.availability === "Unavailable" ? "selected" : ""}>Unavailable</option></select></td><td><label class="variant-preorder-toggle"><input type="checkbox" ${v.preorderEnabled ? "checked" : ""}> Enabled</label></td><td><button class="remove-variant" title="Remove" type="button">×</button></td></tr>`;
@@ -1093,14 +564,8 @@ function renderProductRecords() {
     `Showing ${productRecords.length} product${productRecords.length === 1 ? "" : "s"}`;
 }
 function persistProducts() {
-  try {
-    localStorage.setItem(productStorageKey, JSON.stringify(productRecords));
-    window.dispatchEvent(new Event("froventa:products-updated"));
-    return true;
-  } catch (e) {
-    note("Could not save product data in this browser.");
-    return false;
-  }
+  note("Product changes must be saved through the connected database.");
+  return false;
 }
 function openProductModal(row = null) {
   editingProductRow = row;
@@ -1137,7 +602,7 @@ document
   .addEventListener("click", () => openProductModal());
 document
   .querySelector("#productsTable tbody")
-  .addEventListener("click", (e) => {
+  .addEventListener("click", async (e) => {
     const deleteBtn = e.target.closest(".delete-product");
     if (deleteBtn) {
       e.stopPropagation();
@@ -1150,29 +615,22 @@ document
         id = row.dataset.productId,
         product = productRecords.find((p) => p.id === id);
       if (!product) return;
-      const index = productRecords.indexOf(product);
-      productRecords.splice(index, 1);
-      if (!persistProducts()) {
-        productRecords.splice(index, 0, product);
-        renderProductRecords();
+      if (catalogueDatabaseReady) {
+        const { error } = await window.froventaSupabase.rpc("staff_archive_product", {
+          p_product_code: product.id,
+        });
+        if (error) {
+          note("Could not archive this product. Check your staff role and connection.");
+          deleteBtn.dataset.confirmDelete = "false";
+          deleteBtn.textContent = "Delete";
+          return;
+        }
+        await loadDatabaseProducts();
+        filterProducts();
+        note(`${product.name} archived from the catalogue.`);
         return;
       }
-      inventoryRows()
-        .filter(
-          (stockRow) =>
-            stockRow.children[1]?.textContent === id ||
-            stockRow.dataset.product === product.name,
-        )
-        .forEach((stockRow) => stockRow.remove());
-      saveInventorySnapshot();
-      updateInventoryMetrics();
-      refreshStockInProductOptions();
-      Object.keys(masterVariantPrices).forEach((key) => {
-        if (key.startsWith(product.name + "|")) delete masterVariantPrices[key];
-      });
-      renderProductRecords();
-      filterProducts();
-      note(`${product.name} deleted from the catalogue.`);
+      note("The catalogue database is not connected. No product was changed.");
       return;
     }
     const btn = e.target.closest(".edit-product");
@@ -1250,22 +708,31 @@ document.getElementById("saveProduct").addEventListener("click", async () => {
   }
   const existing = productRecords.find((p) => p.id === productId),
     file = document.getElementById("pImage").files[0];
-  let imageData = existing?.imageData || "",
+  let imageUrl = existing?.imageUrl || "",
     imageName = existing?.imageName || "";
   if (file) {
     if (file.size > 1500000) {
       note("Product image must be 1.5 MB or smaller.");
       return;
     }
-    imageData = await new Promise((resolve) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = () => resolve("");
-      r.readAsDataURL(file);
-    });
+    if (catalogueDatabaseReady) {
+      const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const path = `${productId}/${Date.now()}.${ext}`;
+      const { error: uploadError } = await window.froventaSupabase.storage
+        .from("product-images")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (uploadError) {
+        note("Could not upload the product image. Check your connection and staff access.");
+        return;
+      }
+      imageUrl = window.froventaSupabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+    } else {
+      note("Connect the catalogue database before uploading product images.");
+      return;
+    }
     imageName = file.name;
   }
-  if (status === "Published" && !imageData) {
+  if (status === "Published" && !imageUrl) {
     note("A front image is required before publishing.");
     return;
   }
@@ -1280,55 +747,82 @@ document.getElementById("saveProduct").addEventListener("click", async () => {
       ? "Available"
       : "Unavailable",
     variants,
-    imageData,
+    imageUrl,
     imageName,
     updatedAt: new Date().toISOString(),
   };
-  if (existing) Object.assign(existing, record);
-  else productRecords.unshift(record);
-  if (!persistProducts()) return;
-  renderProductRecords();
-  closeProductModal();
-  filterProducts();
-  variants.forEach((v) => {
-    const key = name + "|" + v.name;
-    masterVariantPrices[key] = { cost: v.cost, selling: v.price };
-  });
-  refreshStockInProductOptions();
-  note("Product and variants saved locally.");
-});
-// Load locally saved product records; no demo products are seeded.
-const seededProducts = readSeedProducts();
-let savedProducts = [];
-try {
-  const raw = JSON.parse(localStorage.getItem(productStorageKey) || "[]");
-  if (Array.isArray(raw))
-    savedProducts = raw.filter((x) => x && x.id && Array.isArray(x.variants));
-} catch (e) {}
-for (const seed of seededProducts) {
-  const saved = savedProducts.find((x) => x.id === seed.id);
-  const merged = saved ? { ...seed, ...saved } : seed;
-  merged.variants = merged.variants.map((v) => ({
-    ...v,
-    availability: v.availability || "Available",
-  }));
-  productRecords.push(merged);
-}
-for (const saved of savedProducts) {
-  if (!productRecords.some((x) => x.id === saved.id)) {
-    saved.variants = saved.variants.map((v) => ({
-      ...v,
-      availability: v.availability || "Available",
-    }));
-    productRecords.push(saved);
+  if (catalogueDatabaseReady) {
+    const { error } = await window.froventaSupabase.rpc("staff_save_product", {
+      p_product_code: productId,
+      p_name: name,
+      p_product_sku: sku,
+      p_category: category,
+      p_description: record.description,
+      p_publication_status: status.toLowerCase(),
+      p_image_url: imageUrl,
+      p_variants: variants.map((v) => ({
+        measurement: v.measurement,
+        sku: v.sku,
+        price: v.price,
+        cost: v.cost,
+        availability: v.availability,
+        preorderEnabled: v.preorderEnabled,
+      })),
+    });
+    if (error) {
+      note("Could not save this product to Supabase. Check the migration and staff access.");
+      return;
+    }
+    await loadDatabaseProducts();
+    renderProductRecords();
+    closeProductModal();
+    filterProducts();
+    variants.forEach((v) => {
+      masterVariantPrices[name + "|" + v.name] = { cost: v.cost, selling: v.price };
+    });
+    refreshStockInProductOptions();
+    note("Product and variants saved to Supabase.");
+    return;
   }
+  note("The catalogue database is not connected. No product was saved.");
+});
+
+async function loadDatabaseProducts() {
+  let { data, error } = await window.froventaSupabase.rpc("staff_catalogue_list");
+  if (error) ({ data, error } = await window.froventaSupabase.rpc("staff_order_catalogue"));
+  if (error || !Array.isArray(data)) {
+    note("Could not load the database catalogue. No browser copy was used.");
+    return false;
+  }
+  productRecords.splice(0, productRecords.length, ...data.map((p) => ({
+    ...p,
+    variants: Array.isArray(p.variants) ? p.variants.map((v) => ({ ...v })) : [],
+    imageName: p.imageUrl ? "Saved product image" : "No image selected",
+  })));
+  categories = [...new Set([...categories, ...productRecords.map((p) => p.category).filter(Boolean)])];
+  refreshCategoryControls();
+  catalogueDatabaseReady = true;
+  renderProductRecords();
+  return true;
 }
-nextProductId = Math.max(
-  5,
-  ...productRecords.map(
-    (p) => Number(String(p.id).match(/(\d+)$/)?.[1] || 0) + 1,
-  ),
-);
+
+window.addEventListener("froventa:staff-ready", async () => {
+  if (!window.froventaSupabase) return;
+  catalogueDatabaseReady = true;
+  productRecords.splice(0, productRecords.length);
+  renderProductRecords();
+  const loaded = await loadDatabaseProducts();
+  if (loaded) {
+    nextProductId = Math.max(5, ...productRecords.map((p) => Number(String(p.id).match(/(\d+)$/)?.[1] || 0) + 1));
+    productRecords.forEach((p) => p.variants.forEach((v) => {
+      masterVariantPrices[p.name + "|" + v.name] = { cost: v.cost, selling: v.price };
+    }));
+    filterProducts();
+    refreshStockInProductOptions();
+    await loadDatabaseInventory();
+    await loadPurchaseRecords();
+  }
+});
 renderProductRecords();
 function filterProducts() {
   const q = document.getElementById("productSearch").value.toLowerCase(),
@@ -1377,24 +871,9 @@ const moneyFmt = (n) =>
 const inventoryHistoryKey = "froventaInventoryHistory_v1";
 const inventoryAuditKey = "froventaInventoryAudit_v2";
 let inventoryAudit = [];
-try {
-  const storedAudit = JSON.parse(
-    localStorage.getItem(inventoryAuditKey) || "[]",
-  );
-  if (Array.isArray(storedAudit)) inventoryAudit = storedAudit;
-} catch (e) {
-  inventoryAudit = [];
-}
-let inventoryAuditSequence = inventoryAudit.reduce(
-  (m, x) => Math.max(m, Number(x.sequence) || 0),
-  0,
-);
+let inventoryAuditSequence = 0;
 function persistInventoryAudit() {
-  try {
-    localStorage.setItem(inventoryAuditKey, JSON.stringify(inventoryAudit));
-  } catch (e) {
-    note("Could not save inventory audit in this browser.");
-  }
+  // Inventory movements are written by the authorized database functions.
 }
 function auditInventory(entry) {
   inventoryAudit.unshift({
@@ -1412,32 +891,12 @@ function auditInventory(entry) {
   persistInventoryAudit();
 }
 function saveInventoryHistory() {
-  try {
-    localStorage.setItem(
-      inventoryHistoryKey,
-      JSON.stringify({
-        purchases: document.getElementById("purchaseRows").innerHTML,
-        adjustments: document.getElementById("adjustmentRows").innerHTML,
-        movements: document.getElementById("movementRows").innerHTML,
-      }),
-    );
-  } catch (e) {
-    note("Could not save inventory history in this browser.");
-  }
+  // History is read from purchase and movement tables in Supabase.
 }
 function restoreInventoryHistory() {
-  try {
-    const h = JSON.parse(localStorage.getItem(inventoryHistoryKey) || "null");
-    if (!h) return;
-    if (typeof h.purchases === "string")
-      document.getElementById("purchaseRows").innerHTML = h.purchases;
-    if (typeof h.adjustments === "string")
-      document.getElementById("adjustmentRows").innerHTML = h.adjustments;
-    if (typeof h.movements === "string")
-      document.getElementById("movementRows").innerHTML = h.movements;
-  } catch (e) {
-    console.warn("Inventory history could not be restored", e);
-  }
+  document.getElementById("purchaseRows").replaceChildren();
+  document.getElementById("adjustmentRows").replaceChildren();
+  document.getElementById("movementRows").replaceChildren();
 }
 restoreInventoryHistory();
 function inventoryRows() {
@@ -1445,65 +904,28 @@ function inventoryRows() {
 }
 const inventoryStorageKey = "froventaInventoryBalances_v1";
 function saveInventorySnapshot() {
-  try {
-    localStorage.setItem(
-      inventoryStorageKey,
-      JSON.stringify(
-        inventoryRows().map((r) => ({
-          product: r.dataset.product,
-          variant: r.dataset.variant,
-          productId: r.children[1]?.textContent || "",
-          onHand: Number(r.dataset.onhand) || 0,
-          reserved: Number(r.dataset.reserved) || 0,
-          min: Number(r.dataset.min) || 0,
-          cost: Number(r.dataset.cost) || 0,
-        })),
-      ),
-    );
-  } catch (e) {
-    note("Could not save inventory balances in this browser.");
-  }
+  // Supabase inventory rows are authoritative.
 }
 function restoreInventorySnapshot() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(inventoryStorageKey) || "[]");
-    if (!Array.isArray(saved)) return;
-    saved.forEach((x) => {
-      if (!x || !x.product || !x.variant) return;
-      let r = inventoryRows().find(
-        (row) =>
-          row.dataset.product === x.product &&
-          row.dataset.variant === x.variant,
-      );
-      if (!r) {
-        r = document.createElement("tr");
-        r.dataset.product = x.product;
-        r.dataset.variant = x.variant;
-        r.innerHTML = `<td><strong></strong><small class="cell-sub"></small></td><td></td><td>0</td><td>0</td><td>0</td><td><span class="min-stock-value">0</span> <button class="edit-min-stock" type="button" title="Edit minimum stock" aria-label="Edit minimum stock">Edit</button></td><td class="money"></td><td class="money"></td>`;
-        document.querySelector("#stockTable tbody").appendChild(r);
-      }
-      r.dataset.onhand = String(Number(x.onHand) || 0);
-      r.dataset.reserved = String(Number(x.reserved) || 0);
-      r.dataset.min = String(Number(x.min) || 0);
-      r.dataset.cost = String(Number(x.cost) || 0);
-      const c = r.children;
-      c[0].querySelector("strong").textContent = x.product;
-      c[0].querySelector("small").textContent = x.variant;
-      c[1].textContent = x.productId;
-      c[2].textContent = r.dataset.onhand;
-      c[3].textContent = r.dataset.reserved;
-      c[4].textContent = Number(r.dataset.onhand) - Number(r.dataset.reserved);
-      c[5].querySelector(".min-stock-value").textContent = r.dataset.min;
-      c[6].textContent = moneyFmt(Number(r.dataset.cost));
-      c[7].textContent = moneyFmt(
-        Number(r.dataset.onhand) * Number(r.dataset.cost),
-      );
-    });
-  } catch (e) {
-    console.warn("Inventory snapshot could not be restored", e);
-  }
+  document.querySelector("#stockTable tbody").replaceChildren();
 }
 restoreInventorySnapshot();
+async function loadDatabaseInventory() {
+  if (!window.froventaSupabase) return false;
+  let { data, error } = await window.froventaSupabase.rpc("staff_inventory_snapshot");
+  if (error) ({ data, error } = await window.froventaSupabase.rpc("staff_order_inventory"));
+  if (error || !Array.isArray(data)) {
+    note("Could not load current inventory from Supabase.");
+    return false;
+  }
+  const body = document.querySelector("#stockTable tbody");
+  body.innerHTML = data.map((x) => `<tr data-product="${escAcademy(x.product)}" data-variant="${escAcademy(x.variant)}" data-variant-id="${escAcademy(x.variant_id)}" data-onhand="${Number(x.on_hand)||0}" data-reserved="${Number(x.reserved)||0}" data-min="${Number(x.minimum_stock)||0}" data-cost="${Number(x.unit_cost_ngn)||0}"><td><strong>${escAcademy(x.product)}</strong><small class="cell-sub">${escAcademy(x.variant)}</small></td><td>${escAcademy(x.product_id||"")}</td><td>${Number(x.on_hand)||0}</td><td>${Number(x.reserved)||0}</td><td>${Number(x.available)||0}</td><td><span class="min-stock-value">${Number(x.minimum_stock)||0}</span> <button class="edit-min-stock" type="button" title="Edit minimum stock" aria-label="Edit minimum stock">Edit</button></td><td class="money">${moneyFmt(Number(x.unit_cost_ngn)||0)}</td><td class="money">${moneyFmt((Number(x.on_hand)||0)*(Number(x.unit_cost_ngn)||0))}</td></tr>`).join("");
+  updateInventoryMetrics();
+  filterInventory();
+  refreshStockInProductOptions();
+  refreshReservationProducts();
+  return true;
+}
 function updateInventoryMetrics() {
   const rows = inventoryRows();
   let low = 0,
@@ -1587,7 +1009,7 @@ document
 function renderMinimumStockCell(cell, value) {
   cell.innerHTML = `<span class="min-stock-value">${value}</span> <button class="edit-min-stock" type="button" title="Edit minimum stock" aria-label="Edit minimum stock">Edit</button>`;
 }
-function saveMinimumStock(row, input) {
+async function saveMinimumStock(row, input) {
   const current = Number(row.dataset.min),
     value = Number(input.value);
   if (!Number.isInteger(value) || value < 0) {
@@ -1595,18 +1017,18 @@ function saveMinimumStock(row, input) {
     input.focus();
     return;
   }
+  const { error } = await window.froventaSupabase.rpc("staff_set_minimum_stock", {
+    p_variant_id: row.dataset.variantId,
+    p_minimum: value,
+  });
+  if (error) {
+    note("Could not update the minimum stock level in Supabase.");
+    input.focus();
+    return;
+  }
   const cell = input.closest("td");
   row.dataset.min = String(value);
   renderMinimumStockCell(cell, value);
-  auditInventory({
-    type: "Minimum stock threshold changed",
-    product: row.dataset.product,
-    variant: row.dataset.variant,
-    previous: current,
-    next: value,
-    reference: row.children[1]?.textContent || "",
-  });
-  saveInventorySnapshot();
   refreshStockInProductOptions();
   updateInventoryMetrics();
   filterInventory();
@@ -1662,42 +1084,13 @@ function hideModal(id) {
 const stockInItems = [];
 const latestPurchaseCostKey = "froventaLatestPurchaseCosts_v1";
 let latestPurchaseCosts = {};
-try {
-  const savedLatest = JSON.parse(
-    localStorage.getItem(latestPurchaseCostKey) || "{}",
-  );
-  if (savedLatest && typeof savedLatest === "object")
-    latestPurchaseCosts = savedLatest;
-} catch (e) {
-  latestPurchaseCosts = {};
-}
 function saveLatestPurchaseCosts() {
-  try {
-    localStorage.setItem(
-      latestPurchaseCostKey,
-      JSON.stringify(latestPurchaseCosts),
-    );
-  } catch (e) {
-    note("Could not save latest purchase costs in this browser.");
-  }
+  // Latest purchase cost is stored on the variant and read from Supabase.
 }
 const purchaseCostHistoryKey = "froventaPurchaseCostHistory_v1";
 let purchaseCostHistory = [];
-try {
-  const h = JSON.parse(localStorage.getItem(purchaseCostHistoryKey) || "[]");
-  if (Array.isArray(h)) purchaseCostHistory = h;
-} catch (e) {
-  purchaseCostHistory = [];
-}
 function savePurchaseCostHistory() {
-  try {
-    localStorage.setItem(
-      purchaseCostHistoryKey,
-      JSON.stringify(purchaseCostHistory),
-    );
-  } catch (e) {
-    note("Could not save purchase cost history in this browser.");
-  }
+  // Purchase cost history belongs to purchase_batch_items.
 }
 const masterVariantPrices = {};
 productRecords.forEach((p) =>
@@ -1716,7 +1109,7 @@ function refreshStockInProductOptions() {
     p.variants.forEach((v) => {
       const label = v.name;
       opts.push({
-        value: [p.name, label, p.id, v.cost, v.price].join("|"),
+        value: [p.name, label, p.id, v.cost, v.price, v.variant_id || v.id || ""].join("|"),
         text:
           p.name +
           " · " +
@@ -1734,7 +1127,7 @@ function refreshStockInProductOptions() {
     if (!opts.some((o) => o.text === name + " · " + variant)) {
       const cost = Number(r.dataset.cost) || 0;
       opts.push({
-        value: [name, variant, id, cost, 0].join("|"),
+        value: [name, variant, id, cost, 0, r.dataset.variantId || ""].join("|"),
         text: name + " · " + variant,
       });
     }
@@ -1749,13 +1142,14 @@ function refreshStockInProductOptions() {
   else select.value = "";
 }
 function selectedStockProduct() {
-  const [name, variant, id, cost, selling] = document
+  const [name, variant, id, cost, selling, variantId] = document
     .getElementById("stockInProduct")
     .value.split("|");
   return {
     name,
     variant,
     id,
+    variantId,
     key: name + "|" + variant,
     cost: Number(cost),
     selling: Number(selling),
@@ -1891,7 +1285,6 @@ document.getElementById("stockInItems").addEventListener("click", (e) => {
   renderStockInItems();
 });
 // Purchase lifecycle: Draft -> Received, or Draft -> Cancelled. Only Received changes stock.
-const purchaseRecordsKey = "froventaPurchaseRecords_v2";
 let purchaseRecords = [];
 let editingPurchaseRef = null;
 function purchaseTotal(items) {
@@ -1904,12 +1297,7 @@ function purchaseSummary(items) {
   return items.map((x) => `${x.name} · ${x.variant} × ${x.qty}`).join("; ");
 }
 function savePurchaseRecords() {
-  try {
-    localStorage.setItem(purchaseRecordsKey, JSON.stringify(purchaseRecords));
-    saveInventoryHistory();
-  } catch (e) {
-    note("Could not save purchase records in this browser.");
-  }
+  // Drafts and received purchases are maintained in Supabase.
 }
 function renderPurchaseRecords() {
   const body = document.getElementById("purchaseRows");
@@ -1935,41 +1323,27 @@ function renderPurchaseRecords() {
     })
     .join("");
 }
-function loadPurchaseRecords() {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(purchaseRecordsKey) || "null",
-    );
-    if (Array.isArray(saved)) {
-      purchaseRecords = saved;
-    } else {
-      purchaseRecords = [...document.querySelectorAll("#purchaseRows tr")].map(
-        (tr, i) => {
-          const c = tr.children;
-          return {
-            ref: c[0]?.textContent || `PIN-LEGACY-${i}`,
-            date: c[1]?.textContent || "",
-            summary: c[2]?.textContent || "",
-            supplier: c[3]?.textContent || "",
-            total:
-              Number((c[4]?.textContent || "").replace(/[^0-9.]/g, "")) || 0,
-            status: (c[5]?.textContent || "Received").trim(),
-            items: [],
-            legacy: true,
-            createdAt: `2026-12-0${i + 1}T00:00:00`,
-          };
-        },
-      );
-      savePurchaseRecords();
-    }
-    const nums = purchaseRecords.map((r) =>
-      Number((r.ref || "").match(/(\d+)$/)?.[1] || 0),
-    );
-    purchaseSequence = Math.max(purchaseSequence, ...nums.map((n) => n + 1));
-    renderPurchaseRecords();
-  } catch (e) {
-    console.warn("Purchase records could not be loaded", e);
+async function loadPurchaseRecords() {
+  if (!window.froventaSupabase) return false;
+  const { data, error } = await window.froventaSupabase.rpc("staff_purchase_history");
+  if (error || !Array.isArray(data)) {
+    note("Could not load purchase history from Supabase.");
+    return false;
   }
+  purchaseRecords = data.map((r) => {
+    const items = (r.items || []).map((x) => ({
+      variantId: x.variant_id, product: x.product, name: x.product, variant: x.variant,
+      qty: Number(x.quantity), cost: Number(x.unit_cost_ngn), selling: Number(x.selling_price_ngn || 0),
+      id: "", key: `${x.product}|${x.variant}`,
+    }));
+    return {
+      ref: r.reference, date: r.date, supplier: r.supplier, invoice: r.invoice,
+      note: r.note, status: r.status, items, summary: purchaseSummary(items),
+      total: purchaseTotal(items), createdAt: r.date,
+    };
+  });
+  renderPurchaseRecords();
+  return true;
 }
 function collectPurchaseForm() {
   const supplier = document.getElementById("stockInSupplier").value.trim();
@@ -2002,40 +1376,26 @@ function clearPurchaseForm() {
   editingPurchaseRef = null;
   renderStockInItems();
 }
-function savePurchaseDraft() {
+async function savePurchaseDraft() {
   const data = collectPurchaseForm();
   if (!data) return;
-  let record = editingPurchaseRef
-    ? purchaseRecords.find((r) => r.ref === editingPurchaseRef)
-    : null;
-  if (record && record.status !== "Draft") {
-    note("Only draft purchases can be edited.");
-    return;
-  }
-  if (!record) {
-    record = {
-      ref: "PIN-" + String(purchaseSequence++).padStart(5, "0"),
-      status: "Draft",
-      createdAt: new Date().toISOString(),
-    };
-    purchaseRecords.unshift(record);
-  }
-  Object.assign(record, data, {
-    status: "Draft",
-    updatedAt: new Date().toISOString(),
-  });
-  auditInventory({
-    type: "Purchase draft saved",
-    reference: record.ref,
-    details: `${record.items.length} line(s), ${record.supplier}, total ${record.total}`,
-  });
-  savePurchaseRecords();
-  renderPurchaseRecords();
+  const lines = data.items.map((item) => ({
+    variant_id: item.variantId, quantity: item.qty, unit_cost_ngn: item.cost,
+    selling_price_ngn: item.selling,
+  }));
+  const args = { p_supplier: data.supplier, p_purchased_on: data.date,
+    p_invoice_reference: data.invoice, p_note: data.note, p_lines: lines };
+  const result = editingPurchaseRef
+    ? await window.froventaSupabase.rpc("staff_update_purchase_draft", { p_reference: editingPurchaseRef, ...args })
+    : await window.froventaSupabase.rpc("staff_save_purchase_draft", args);
+  if (result.error) { note(result.error.message || "Purchase draft could not be saved."); return; }
+  const reference = result.data || editingPurchaseRef;
+  await loadPurchaseRecords();
   clearPurchaseForm();
   closeStockIn();
-  note(`${record.ref} saved as Draft. Stock has not changed.`);
+  note(`${reference} saved as Draft. Stock has not changed.`);
 }
-function applyPurchaseReceipt(record) {
+async function applyPurchaseReceipt(record) {
   if (record.status === "Received") {
     note("This purchase has already been received.");
     return;
@@ -2048,130 +1408,44 @@ function applyPurchaseReceipt(record) {
     note("This legacy purchase has no item detail and cannot update stock.");
     return;
   }
-  for (const item of record.items) {
-    if (item.cost !== item.masterCost) {
-      const update =
-        confirm(`${item.name} · ${item.variant}: Unit Cost differs from the saved master value.
-
-OK = update the product master.
-Cancel = use this cost for this purchase only.`);
-      if (update) {
-        masterVariantPrices[item.key].cost = item.cost;
-        const product = productRecords.find((p) => p.name === item.name),
-          variant = product?.variants.find((v) => v.name === item.variant);
-        if (variant) variant.cost = item.cost;
-      }
-    }
-    if (item.selling !== item.masterSelling) {
-      const update =
-        confirm(`${item.name} · ${item.variant}: Selling Price differs from the saved master value.
-
-OK = update the product master.
-Cancel = use this price for this purchase only.`);
-      if (update) {
-        masterVariantPrices[item.key].selling = item.selling;
-        const product = productRecords.find((p) => p.name === item.name),
-          variant = product?.variants.find((v) => v.name === item.variant);
-        if (variant) variant.price = item.selling;
-      }
-    }
-  }
-  persistProducts();
-  record.receivedAt = new Date().toISOString();
-  const date = record.date;
-  record.items.forEach((item) => {
-    let row = inventoryRows().find(
-      (r) =>
-        r.dataset.product === item.name && r.dataset.variant === item.variant,
-    );
-    if (!row) {
-      row = document.createElement("tr");
-      row.dataset.product = item.name;
-      row.dataset.variant = item.variant;
-      row.dataset.onhand = "0";
-      row.dataset.reserved = "0";
-      row.dataset.min = "0";
-      row.dataset.cost = String(item.cost);
-      row.innerHTML = `<td><strong>${escAcademy(item.name)}</strong><small class="cell-sub">${escAcademy(item.variant)}</small></td><td>${escAcademy(item.id)}</td><td>0</td><td>0</td><td>0</td><td><span class="min-stock-value">0</span> <button class="edit-min-stock" type="button" title="Edit minimum stock" aria-label="Edit minimum stock">Edit</button></td><td class="money"></td><td class="money"></td>`;
-      document.querySelector("#stockTable tbody").appendChild(row);
-    }
-    const previous = Number(row.dataset.onhand),
-      next = previous + Number(item.qty);
-    row.dataset.onhand = String(next);
-    row.dataset.cost = String(item.cost);
-    latestPurchaseCosts[item.key] = Number(item.cost);
-    const cells = row.children;
-    cells[2].textContent = next;
-    cells[4].textContent = next - Number(row.dataset.reserved);
-    cells[6].textContent = moneyFmt(item.cost);
-    cells[7].textContent = moneyFmt(next * Number(row.dataset.cost));
-    writeInventoryMovement(
-      row,
-      "Purchase received",
-      Number(item.qty),
-      previous,
-      next,
-      record.ref,
-      Number(item.cost),
-    );
-    item.receivedUnitCost = Number(item.cost);
-    item.receivedAt = record.receivedAt;
-    purchaseCostHistory.unshift({
-      purchaseRef: record.ref,
-      product: item.name,
-      variant: item.variant,
-      quantity: Number(item.qty),
-      unitCost: Number(item.cost),
-      lineTotal: Number(item.qty) * Number(item.cost),
-      supplier: record.supplier,
-      receivedAt: record.receivedAt,
-    });
-  });
-  record.status = "Received";
-  auditInventory({
-    type: "Purchase received",
-    reference: record.ref,
-    details: `${record.items.length} line(s), ${record.supplier}, total ${record.total}`,
-  });
-  savePurchaseCostHistory();
-  saveLatestPurchaseCosts();
-  saveInventorySnapshot();
-  saveInventoryHistory();
-  savePurchaseRecords();
-  renderPurchaseRecords();
-  updateInventoryMetrics();
-  filterInventory();
-  refreshStockInProductOptions();
-  refreshReservationProducts();
-  note(`${record.ref} received. Stock balances have been updated.`);
+  const { error } = await window.froventaSupabase.rpc("staff_receive_purchase", { p_reference: record.ref });
+  if (error) { note(error.message || "Purchase could not be received."); return; }
+  await Promise.all([loadDatabaseInventory(), loadPurchaseRecords()]);
+  note(`${record.ref} received. Supabase updated the stock balances and movement ledger.`);
 }
 document
   .getElementById("saveStockInDraft")
   .addEventListener("click", savePurchaseDraft);
-document.getElementById("confirmStockIn").addEventListener("click", () => {
+document.getElementById("confirmStockIn").addEventListener("click", async () => {
   const data = collectPurchaseForm();
   if (!data) return;
-  let record = editingPurchaseRef
+  const existing = editingPurchaseRef
     ? purchaseRecords.find((r) => r.ref === editingPurchaseRef)
     : null;
-  if (record && record.status !== "Draft") {
+  if (existing && existing.status !== "Draft") {
     note("Only a draft purchase can be received from this form.");
     return;
   }
-  if (!record) {
-    record = {
-      ref: "PIN-" + String(purchaseSequence++).padStart(5, "0"),
-      createdAt: new Date().toISOString(),
-    };
-    purchaseRecords.unshift(record);
+  const args = {
+    p_supplier: data.supplier, p_purchased_on: data.date,
+    p_invoice_reference: data.invoice, p_note: data.note,
+    p_lines: data.items.map((item) => ({ variant_id: item.variantId, quantity: item.qty, unit_cost_ngn: item.cost, selling_price_ngn: item.selling })),
+  };
+  let reference = editingPurchaseRef;
+  if (reference) {
+    const updated = await window.froventaSupabase.rpc("staff_update_purchase_draft", { p_reference: reference, ...args });
+    if (updated.error) { note(updated.error.message || "Purchase could not be updated."); return; }
+  } else {
+    const saved = await window.froventaSupabase.rpc("staff_save_purchase_draft", args);
+    if (saved.error) { note(saved.error.message || "Purchase could not be saved."); return; }
+    reference = saved.data;
   }
-  Object.assign(record, data, {
-    status: "Draft",
-    updatedAt: new Date().toISOString(),
-  });
-  applyPurchaseReceipt(record);
+  const { error } = await window.froventaSupabase.rpc("staff_receive_purchase", { p_reference: reference });
+  if (error) { await loadPurchaseRecords(); note(error.message || "Purchase was saved as Draft, but receiving failed."); return; }
+  await Promise.all([loadDatabaseInventory(), loadPurchaseRecords()]);
   clearPurchaseForm();
   closeStockIn();
+  note(`${reference} received. Supabase updated the stock balances and movement ledger.`);
 });
 document.getElementById("purchaseRows").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-purchase-action]");
@@ -2198,16 +1472,11 @@ document.getElementById("purchaseRows").addEventListener("click", (e) => {
       !confirm(`Cancel draft purchase ${record.ref}? No stock will be changed.`)
     )
       return;
-    record.status = "Cancelled";
-    record.cancelledAt = new Date().toISOString();
-    auditInventory({
-      type: "Purchase draft cancelled",
-      reference: record.ref,
-      details: `${record.supplier} · ${record.total}`,
+    window.froventaSupabase.rpc("staff_cancel_purchase", { p_reference: record.ref }).then(async ({ error }) => {
+      if (error) { note(error.message || "Draft purchase could not be cancelled."); return; }
+      await loadPurchaseRecords();
+      note(`${record.ref} cancelled. No stock was added.`);
     });
-    savePurchaseRecords();
-    renderPurchaseRecords();
-    note(`${record.ref} cancelled. No stock was added.`);
   } else if (action === "edit") {
     if (record.status !== "Draft") {
       note("Only draft purchases can be edited.");
@@ -2233,24 +1502,10 @@ loadPurchaseRecords();
 const reservationStorageKey = "froventaStockReservations_v1";
 let stockReservations = [];
 function saveReservations() {
-  try {
-    localStorage.setItem(
-      reservationStorageKey,
-      JSON.stringify(stockReservations),
-    );
-  } catch (e) {
-    note("Could not save reservations in this browser.");
-  }
+  // Preorder offer reservations are maintained by the database transaction.
 }
 function loadReservations() {
-  try {
-    const data = JSON.parse(
-      localStorage.getItem(reservationStorageKey) || "[]",
-    );
-    if (Array.isArray(data)) stockReservations = data;
-  } catch (e) {
-    stockReservations = [];
-  }
+  stockReservations = [];
   renderReservations();
 }
 function refreshReservationProducts() {
@@ -2383,6 +1638,8 @@ function seedOpeningBalanceLedger() {
 }
 seedOpeningBalanceLedger();
 document.getElementById("createReservation").addEventListener("click", () => {
+  note("Reservations are created with a customer offer or confirmed order in Supabase.");
+  return;
   const orderRef = document.getElementById("reservationOrderRef").value.trim(),
     [product, variant] = document
       .getElementById("reservationProduct")
@@ -2605,7 +1862,7 @@ document
 document.getElementById("adjustmentModal").addEventListener("click", (e) => {
   if (e.target.id === "adjustmentModal") hideModal("adjustmentModal");
 });
-document.getElementById("saveAdjustment").addEventListener("click", () => {
+document.getElementById("saveAdjustment").addEventListener("click", async () => {
   const [name, variant] = document
       .getElementById("adjustProduct")
       .value.split("|"),
@@ -2627,44 +1884,21 @@ document.getElementById("saveAdjustment").addEventListener("click", () => {
     note("Stock record not found.");
     return;
   }
-  const previous = Number(row.dataset.onhand),
-    next = previous + (type === "add" ? qty : -qty);
-  if (next < 0) {
+  const delta = type === "add" ? qty : -qty,
+    next = Number(row.dataset.onhand) + delta;
+  if (next < 0 || next < Number(row.dataset.reserved)) {
     note("Adjustment cannot create negative physical stock.");
     return;
   }
-  row.dataset.onhand = String(next);
-  const cells = row.children;
-  cells[2].textContent = next;
-  cells[4].textContent = next - Number(row.dataset.reserved);
-  cells[7].textContent = moneyFmt(next * Number(row.dataset.cost));
-  const delta = type === "add" ? qty : -qty,
-    date = new Date().toLocaleDateString();
-  document
-    .getElementById("adjustmentRows")
-    .insertAdjacentHTML(
-      "afterbegin",
-      `<tr><td>${date}</td><td>${escAcademy(name)} · ${escAcademy(variant)}</td><td class="${delta > 0 ? "green-text" : "orange-text"}">${delta > 0 ? "+" : ""}${delta}</td><td>${escAcademy(reason)}</td><td>Admin</td></tr>`,
-    );
-  writeInventoryMovement(
-    row,
-    "Stock adjustment",
-    delta,
-    previous,
-    next,
-    "ADJ-" + Date.now().toString().slice(-5),
-    Number(row.dataset.cost) || 0,
-    { reason },
-  );
+  const { error } = await window.froventaSupabase.rpc("staff_adjust_inventory", {
+    p_variant_id: row.dataset.variantId, p_delta: delta, p_reason: reason,
+  });
+  if (error) { note(error.message || "Inventory adjustment was not saved."); return; }
+  await loadDatabaseInventory();
   document.getElementById("adjustQty").value = "";
   document.getElementById("adjustReason").value = "";
-  saveInventorySnapshot();
-  saveInventoryHistory();
   hideModal("adjustmentModal");
-  refreshReservationProducts();
-  updateInventoryMetrics();
-  filterInventory();
-  note("Stock adjustment recorded with reason.");
+  note("Stock adjustment and reason were recorded in Supabase.");
 });
 function renderInventoryReconciliation() {
   const rows = inventoryRows();
@@ -2914,76 +2148,6 @@ document
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     note("Inventory backup exported. Keep the file somewhere safe.");
   });
-document
-  .getElementById("importInventoryBackup")
-  .addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const data = JSON.parse(await file.text());
-      if (
-        data.app !== "Froventa CMS" ||
-        data.module !== "Products & Inventory" ||
-        data.schemaVersion !== 1 ||
-        !Array.isArray(data.balances) ||
-        !Array.isArray(data.purchases) ||
-        !Array.isArray(data.reservations) ||
-        !Array.isArray(data.audit) ||
-        !Array.isArray(data.purchaseCostHistory)
-      )
-        throw new Error("This is not a supported Froventa inventory backup.");
-      if (
-        !confirm(
-          "Import this inventory backup? It will replace the current local Products & Inventory data in this browser. Export a backup first if you need to keep the current data.",
-        )
-      )
-        return;
-      const put = (key, value) =>
-        localStorage.setItem(key, JSON.stringify(value));
-      put(inventoryStorageKey, data.balances);
-      put(purchaseRecordsKey, data.purchases);
-      put(reservationStorageKey, data.reservations);
-      put(inventoryAuditKey, data.audit);
-      put(purchaseCostHistoryKey, data.purchaseCostHistory);
-      put(latestPurchaseCostKey, data.latestPurchaseCosts || {});
-      if (typeof data.adjustmentHistory === "string")
-        localStorage.setItem(
-          inventoryHistoryKey,
-          JSON.stringify({
-            purchases: "",
-            adjustments: data.adjustmentHistory,
-            movements: data.movementHistory || "",
-          }),
-        );
-      note("Inventory backup imported. Reloading.");
-      setTimeout(() => location.reload(), 400);
-    } catch (err) {
-      note(err.message || "Could not import this backup.");
-    } finally {
-      e.target.value = "";
-    }
-  });
-document
-  .getElementById("clearInventoryLocalData")
-  .addEventListener("click", () => {
-    if (
-      !confirm(
-        "Delete all local Products & Inventory data from this browser? This includes stock balances, purchases, reservations, movements and cost history. This cannot be undone unless you have exported a backup.",
-      )
-    )
-      return;
-    [
-      inventoryStorageKey,
-      inventoryHistoryKey,
-      inventoryAuditKey,
-      purchaseRecordsKey,
-      reservationStorageKey,
-      purchaseCostHistoryKey,
-      latestPurchaseCostKey,
-    ].forEach((k) => localStorage.removeItem(k));
-    note("Inventory data deleted. Reloading.");
-    setTimeout(() => location.reload(), 400);
-  });
 refreshStockInProductOptions();
 refreshReservationProducts();
 updateInventoryMetrics();
@@ -3044,17 +2208,7 @@ function paymentOrderValues() {
   return { ref, customer, total: Number(total), paid: Number(paid) };
 }
 function preparePayment() {
-  const o = paymentOrderValues();
-  document.getElementById("paymentModalTitle").textContent =
-    "Record customer payment";
-  document.getElementById("paymentOrderTotal").value = o.total;
-  document.getElementById("paymentPrevious").value = o.paid;
-  document.getElementById("paymentStage").value = o.paid > 0 ? "2" : "1";
-  document.getElementById("paymentAmount").value = "";
-  document.getElementById("paymentReference").value = "";
-  document.getElementById("paymentValidation").textContent =
-    `First payment must be at least ${firstPaymentMinimum}% of the order total. Maximum two payments per order. Only enter a payment after confirming that the funds have arrived.`;
-  paymentModal.hidden = false;
+  note("Payment verification is unavailable until its authorized database workflow is connected. No payment was recorded.");
 }
 document
   .getElementById("recordPayment")
@@ -3172,52 +2326,11 @@ document
   });
 confirmPaymentSave.addEventListener("click", () => {
   if (!pendingPayment || !receiptCheck.checked) return;
-  const { o, amount, reference, stage, method, date } = pendingPayment;
-  const verifiedAt = new Date().toISOString(),
-    verifiedBy = "Current operator";
-  paymentRecords.push({
-    ref: o.ref,
-    customer: o.customer,
-    amount,
-    reference,
-    method,
-    date,
-    status: "Verified",
-    stage,
-    verifiedBy,
-    verifiedAt,
-  });
-  const newPaid = o.paid + amount,
-    balance = Math.max(0, o.total - newPaid),
-    status = balance === 0 ? "Paid" : "Partially paid";
-  const option = [...paymentOrder.options].find((x) =>
-    x.value.startsWith(o.ref + "|"),
-  );
-  if (option) option.value = `${o.ref}|${o.customer}|${o.total}|${newPaid}`;
-  let row = [...document.querySelectorAll("#paymentsTable tbody tr")].find(
-    (r) => r.querySelector(".ref")?.textContent.trim() === o.ref,
-  );
-  if (row) {
-    row.dataset.status = status;
-    row.children[3].textContent = moneyFmt(newPaid);
-    row.children[4].textContent = moneyFmt(balance);
-    row.children[5].innerHTML = `<label class="pill ${status === "Paid" ? "paid" : "offer"}">${status}</label>`;
-    row.children[6].textContent = new Date(date).toLocaleDateString("en-GB");
-    row.children[7].innerHTML = `<span class="verified-by">Verified</span><small class="cell-sub">${verifiedBy} · ${new Date(verifiedAt).toLocaleString("en-GB")}</small>`;
-  } else {
-    row = document.createElement("tr");
-    row.dataset.status = status;
-    row.innerHTML = `<td class="ref">${o.ref}</td><td><strong>${o.customer}</strong><small class="cell-sub">New local entry</small></td><td>${moneyFmt(o.total)}</td><td>${moneyFmt(newPaid)}</td><td>${moneyFmt(balance)}</td><td><label class="pill ${status === "Paid" ? "paid" : "offer"}">${status}</label></td><td>${new Date(date).toLocaleDateString("en-GB")}</td><td><span class="verified-by">Verified</span></td>`;
-    document.querySelector("#paymentsTable tbody").prepend(row);
-  }
   paymentConfirmModal.hidden = true;
   paymentModal.hidden = true;
   pendingPayment = null;
   receiptCheck.checked = false;
-  filterPayments();
-  note(
-    `Payment recorded as Verified by ${verifiedBy}. Outstanding balance: ${moneyFmt(balance)}.`,
-  );
+  note("Payment verification is unavailable until its database workflow is connected. No payment was recorded.");
 });
 function filterPayments() {
   const q = document.getElementById("paymentSearch").value.toLowerCase(),
@@ -3250,9 +2363,8 @@ document.querySelectorAll("[data-payfilter]").forEach((b) =>
   }),
 );
 
-// Customers directory — local-only prototype interactions.
-let customerSequence = 129,
-  editingCustomerRow = null;
+// Customer directory reads account data through a role-checked database function.
+let editingCustomerRow = null;
 const customerModal = document.getElementById("customerModal"),
   customerDetailModal = document.getElementById("customerDetailModal");
 function openCustomerModal(row = null) {
@@ -3318,7 +2430,7 @@ function filterCustomers() {
 );
 document
   .getElementById("addCustomer")
-  .addEventListener("click", () => openCustomerModal());
+  .addEventListener("click", () => note("Customer accounts are created through the public sign-up flow; staff cannot create account records here."));
 document
   .getElementById("closeCustomer")
   .addEventListener("click", closeCustomerModal);
@@ -3326,49 +2438,40 @@ document
   .getElementById("cancelCustomer")
   .addEventListener("click", closeCustomerModal);
 document.getElementById("saveCustomer").addEventListener("click", () => {
-  const name = document.getElementById("customerName").value.trim(),
-    phone = document.getElementById("customerPhone").value.trim(),
-    email = document.getElementById("customerEmail").value.trim(),
-    memo = document.getElementById("customerNote").value.trim();
-  if (!name || !phone) {
-    note("Customer name and phone number are required.");
-    return;
-  }
-  const duplicate = customerRows().find(
-    (r) =>
-      r !== editingCustomerRow &&
-      (r.dataset.phone.replace(/\D/g, "") === phone.replace(/\D/g, "") ||
-        (email && r.dataset.email.toLowerCase() === email.toLowerCase())),
-  );
-  if (duplicate) {
-    note("A customer with this phone number or email already exists.");
-    return;
-  }
-  const row = editingCustomerRow || document.createElement("tr");
-  if (!editingCustomerRow) {
-    const id = "CUS-" + String(customerSequence++).padStart(5, "0");
-    row.dataset.customerId = id;
-    row.dataset.orders = "0";
-    row.dataset.spend = "0";
-    row.dataset.last = "—";
-    row.dataset.joined = new Date().toISOString().slice(0, 10);
-  }
-  row.dataset.customer = name;
-  row.dataset.phone = phone;
-  row.dataset.email = email;
-  row.dataset.note = memo;
-  row.innerHTML = `<td><strong></strong><small class="cell-sub">Customer ID · ${row.dataset.customerId || "Existing record"}</small></td><td></td><td></td><td>${row.dataset.orders || 0}</td><td class="money">${moneyFmt(Number(row.dataset.spend) || 0)}</td><td>${row.dataset.last || "—"}</td><td><span class="pill ${Number(row.dataset.orders) > 1 ? "paid" : "pending"}">${Number(row.dataset.orders) > 1 ? "Repeat" : "New"}</span></td><td><button class="table-action" data-customer-view>View</button></td>`;
-  row.children[0].querySelector("strong").textContent = name;
-  row.children[1].textContent = phone;
-  row.children[2].textContent = email || "—";
-  if (!editingCustomerRow)
-    document.querySelector("#customersTable tbody").prepend(row);
   closeCustomerModal();
-  filterCustomers();
-  document.getElementById("customerTotal").textContent =
-    128 + Math.max(0, customerRows().length - 6);
-  note("Customer saved.");
+  note("Customer account details are managed by the customer. No change was saved.");
 });
+async function loadCustomerDirectory() {
+  const db = window.froventaSupabase;
+  if (!db) return;
+  const { data, error } = await db.rpc("staff_customer_directory");
+  if (error) { note("Customer directory needs migration 011 and an authorized staff role."); return; }
+  const body = document.querySelector("#customersTable tbody");
+  body.replaceChildren();
+  for (const customer of data || []) {
+    const row = document.createElement("tr");
+    const orders = Number(customer.order_count) || 0;
+    const spend = Number(customer.completed_spend_ngn) || 0;
+    const last = customer.last_order_at ? new Date(customer.last_order_at).toLocaleDateString("en-NG") : "—";
+    row.dataset.customerId = customer.user_id;
+    row.dataset.customer = customer.name || "Froventa customer";
+    row.dataset.phone = customer.phone || "";
+    row.dataset.email = customer.email || "";
+    row.dataset.orders = String(orders);
+    row.dataset.spend = String(spend);
+    row.dataset.last = last;
+    row.dataset.joined = customer.created_at || "";
+    row.innerHTML = `<td><strong></strong><small class="cell-sub"></small></td><td></td><td></td><td>${orders}</td><td class="money">${moneyFmt(spend)}</td><td>${last}</td><td><span class="pill ${orders > 1 ? "paid" : "pending"}">${orders > 1 ? "Repeat" : "New"}</span></td><td><button class="table-action" data-customer-view>View</button></td>`;
+    row.children[0].querySelector("strong").textContent = row.dataset.customer;
+    row.children[0].querySelector("small").textContent = `Customer ID · ${customer.user_id}`;
+    row.children[1].textContent = row.dataset.phone || "—";
+    row.children[2].textContent = row.dataset.email || "—";
+    body.append(row);
+  }
+  document.getElementById("customerTotal").textContent = String(data?.length || 0);
+  filterCustomers();
+}
+document.addEventListener("froventa:staff-ready", loadCustomerDirectory, { once: true });
 document.getElementById("customersTable").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-customer-view]");
   if (!btn) return;
@@ -3376,16 +2479,8 @@ document.getElementById("customersTable").addEventListener("click", (e) => {
   document.getElementById("customerDetailName").textContent =
     row.dataset.customer;
   document.getElementById("customerDetailBody").innerHTML =
-    `<div class="customer-detail-grid"><div><small>PHONE</small><strong>${row.dataset.phone}</strong></div><div><small>EMAIL</small><strong>${row.dataset.email || "Not provided"}</strong></div><div><small>TOTAL ORDERS</small><strong>${row.dataset.orders || 0}</strong></div><div><small>TOTAL SPEND</small><strong>${moneyFmt(Number(row.dataset.spend) || 0)}</strong></div><div><small>LAST ORDER</small><strong>${row.dataset.last || "—"}</strong></div><div><small>CUSTOMER SINCE</small><strong>${row.dataset.joined || "—"}</strong></div></div><div class="customer-detail-actions"><button class="secondary" id="editCustomerFromDetail">Edit customer details</button><button class="secondary" id="viewCustomerOrders">View orders</button></div><p class="form-hint">Order and payment details will appear after database integration. Payment records are managed in the Payments workspace.</p>`;
+    `<div class="customer-detail-grid"><div><small>PHONE</small><strong>${row.dataset.phone || "—"}</strong></div><div><small>EMAIL</small><strong>${row.dataset.email || "Not provided"}</strong></div><div><small>TOTAL ORDERS</small><strong>${row.dataset.orders || 0}</strong></div><div><small>COMPLETED PAID ORDERS</small><strong>${moneyFmt(Number(row.dataset.spend) || 0)}</strong></div><div><small>LAST ORDER</small><strong>${row.dataset.last || "—"}</strong></div><div><small>CUSTOMER SINCE</small><strong>${row.dataset.joined ? new Date(row.dataset.joined).toLocaleDateString("en-NG") : "—"}</strong></div></div><div class="customer-detail-actions"><button class="secondary" id="viewCustomerOrders">View orders</button></div><p class="form-hint">Customer profile details are managed by the customer account owner.</p>`;
   customerDetailModal.hidden = false;
-  document.getElementById("editCustomerFromDetail").addEventListener(
-    "click",
-    () => {
-      customerDetailModal.hidden = true;
-      openCustomerModal(row);
-    },
-    { once: true },
-  );
   document.getElementById("viewCustomerOrders").addEventListener(
     "click",
     () => {
@@ -3449,36 +2544,7 @@ let activeAcademyRow = null,
   activeProgrammeKey = null;
 const academyAppModal = document.getElementById("academyApplicationModal"),
   academyProgrammeModal = document.getElementById("academyProgrammeModal");
-let academyProgrammeData = {
-  ice: {
-    id: "ice",
-    name: "Ice Cream Production Training",
-    description:
-      "Practical training covering ice cream production techniques and essential handling practices.",
-    duration: "",
-    feeMode: "Quotation",
-    fee: "",
-    payment: "Full payment or registration deposit",
-    deposit: "",
-    deadline: "Before training begins",
-    publication: "Published",
-    terms: "",
-  },
-  drinks: {
-    id: "drinks",
-    name: "Drinks Production Training",
-    description:
-      "Training focused on drinks production methods, preparation standards and practical skills.",
-    duration: "",
-    feeMode: "Quotation",
-    fee: "",
-    payment: "Full payment or registration deposit",
-    deposit: "",
-    deadline: "Before training begins",
-    publication: "Published",
-    terms: "",
-  },
-};
+let academyProgrammeData = {};
 function escAcademy(v) {
   return String(v ?? "").replace(
     /[&<>"']/g,
@@ -3579,9 +2645,7 @@ document
         )
       )
         return;
-      delete academyProgrammeData[key];
-      refreshAcademyProgrammeUI();
-      note("Programme deleted locally.");
+      note("Academy programme management is unavailable until its database workflow is connected. No programme was deleted.");
     }
   });
 document
@@ -3600,6 +2664,9 @@ document
 document
   .getElementById("saveAcademyProgramme")
   .addEventListener("click", () => {
+    closeAcademyProgramme();
+    note("Academy programme management is unavailable until its database workflow is connected. No programme was saved.");
+    return;
     const name = document.getElementById("academyProgrammeName").value.trim(),
       duration = document
         .getElementById("academyProgrammeDuration")
@@ -3740,21 +2807,8 @@ document
   .getElementById("cancelFulfilment")
   .addEventListener("click", closeFulfilment);
 document.getElementById("saveFulfilment").addEventListener("click", () => {
-  if (!activeFulfilmentRow) return;
-  const st = document.getElementById("fulfilmentStatusSelect").value;
-  activeFulfilmentRow.dataset.status = st;
-  const pillClass =
-    st === "Completed"
-      ? "paid"
-      : st === "Failed / returned"
-        ? "cancelled"
-        : st === "Out for dispatch"
-          ? "delivery"
-          : "pending";
-  activeFulfilmentRow.children[5].innerHTML = `<span class="pill ${pillClass}">${st}</span>`;
   closeFulfilment();
-  filterFulfilment();
-  note("Fulfilment status updated locally.");
+  note("Fulfilment updates are unavailable until their database workflow is connected. No change was saved.");
 });
 const deliverySettingIds = [
   "dispatchLocation",
@@ -3792,12 +2846,13 @@ function applyDeliverySettings(data) {
     else el.value = data[id];
   });
 }
-try {
-  const saved = JSON.parse(
-    localStorage.getItem("froventaDeliverySettings") || "null",
-  );
-  if (saved) applyDeliverySettings(saved);
-} catch (e) {}
+async function loadDeliverySettings() {
+  const client = window.froventaSupabase;
+  if (!client) return;
+  const { data, error } = await client.rpc("staff_cms_get_settings", { p_keys: ["delivery"] });
+  if (!error && data?.delivery) applyDeliverySettings(data.delivery);
+}
+document.addEventListener("froventa:staff-ready", loadDeliverySettings, { once: true });
 const deliverySaveState = document.getElementById("deliverySaveState");
 deliverySettingIds.forEach((id) =>
   document.getElementById(id).addEventListener("input", () => {
@@ -3806,54 +2861,32 @@ deliverySettingIds.forEach((id) =>
 );
 document
   .getElementById("saveDeliverySettings")
-  .addEventListener("click", () => {
+  .addEventListener("click", async () => {
     const data = readDeliverySettings();
-    try {
-      localStorage.setItem("froventaDeliverySettings", JSON.stringify(data));
+    const client = window.froventaSupabase;
+    if (!client) { note("Sign in to save delivery settings."); return; }
+    const { error } = await client.rpc("staff_cms_save_settings", { p_values: { delivery: data } });
+    if (!error) {
       if (deliverySaveState) deliverySaveState.textContent = "Saved";
       note("Delivery pricing saved.");
-    } catch (e) {
-      note("Could not save settings in this browser.");
-    }
+    } else note(`Could not save delivery settings: ${error.message}`);
   });
 document.getElementById("addPickupLocation").addEventListener("click", () => {
-  const name = prompt("Pickup location name");
-  if (!name || !name.trim()) return;
-  const address = prompt("Pickup address or area");
-  if (address === null) return;
-  const card = document.createElement("article");
-  card.className = "panel pickup-location-card";
-  card.innerHTML = `<span class="pill paid">Active</span><h2>${escAcademy(name.trim())}</h2><p>${escAcademy(address.trim())}</p><small>Customer collection point · Contact details to be configured</small><button class="secondary" data-location-edit>Manage location</button>`;
-  document.getElementById("pickupLocationGrid").append(card);
-  note("Pickup location added locally.");
+  note("Pickup locations are unavailable until their database workflow is connected. No location was added.");
 });
 document.getElementById("pickupLocationGrid").addEventListener("click", (e) => {
   if (!e.target.closest("[data-location-edit]")) return;
-  const card = e.target.closest(".pickup-location-card"),
-    name = prompt(
-      "Edit pickup location name",
-      card.querySelector("h2").textContent,
-    );
-  if (name === null) return;
-  const address = prompt(
-    "Edit pickup address",
-    card.querySelector("p").textContent,
-  );
-  if (address === null) return;
-  card.querySelector("h2").textContent = name.trim();
-  card.querySelector("p").textContent = address.trim();
-  note("Pickup location updated locally.");
+  note("Pickup locations are unavailable until their database workflow is connected. No change was saved.");
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && deliveryModal && !deliveryModal.hidden)
     closeFulfilment();
 });
 
-// General Settings — local preview configuration; live CMS/API integration is a later backend step.
+// General Settings — saved in the CMS database.
 (() => {
   const $ = (id) => document.getElementById(id);
   if (!$("generalSettingsPage")) return;
-  const KEY = "froventaGeneralSettings_v1";
   const defaults = {
     whatsappNumber: "",
     emailOrderReceived: true,
@@ -3861,13 +2894,18 @@ document.addEventListener("keydown", (e) => {
     staffCustomerMessage: true,
   };
   let cfg = { ...defaults };
-  try {
-    cfg = { ...cfg, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
-  } catch (e) {}
-  $("settingsWhatsApp").value = cfg.whatsappNumber || defaults.whatsappNumber;
-  $("emailOrderReceived").checked = cfg.emailOrderReceived !== false;
-  $("emailOrderApproved").checked = cfg.emailOrderApproved !== false;
-  $("staffCustomerMessage").checked = cfg.staffCustomerMessage !== false;
+  async function load() {
+    const client = window.froventaSupabase;
+    if (!client) return;
+    const { data, error } = await client.rpc("staff_cms_get_settings", { p_keys: ["general"] });
+    if (error || !data?.general) return;
+    cfg = { ...cfg, ...data.general };
+    $("settingsWhatsApp").value = cfg.whatsappNumber || defaults.whatsappNumber;
+    $("emailOrderReceived").checked = cfg.emailOrderReceived !== false;
+    $("emailOrderApproved").checked = cfg.emailOrderApproved !== false;
+    $("staffCustomerMessage").checked = cfg.staffCustomerMessage !== false;
+  }
+  document.addEventListener("froventa:staff-ready", load, { once: true });
   function read() {
     return {
       whatsappNumber: $("settingsWhatsApp").value.replace(/\D/g, ""),
@@ -3884,23 +2922,30 @@ document.addEventListener("keydown", (e) => {
       ],
     };
   }
-  $("saveContactSettings").addEventListener("click", () => {
+  $("saveContactSettings").addEventListener("click", async () => {
     const data = read();
     if (!/^234\d{10}$/.test(data.whatsappNumber)) {
       note("Enter a valid Nigerian WhatsApp number with country code.");
       return;
     }
+    const client = window.froventaSupabase;
+    if (!client) { note("Sign in to save settings."); return; }
+    const { error } = await client.rpc("staff_cms_save_settings", { p_values: { general: { ...cfg, ...data } } });
+    if (error) { note(`Could not save contact settings: ${error.message}`); return; }
     cfg = { ...cfg, ...data };
-    localStorage.setItem(KEY, JSON.stringify(cfg));
     window.dispatchEvent(new Event("froventa:settings-updated"));
-    $("contactSettingsState").textContent = "Saved locally";
+    $("contactSettingsState").textContent = "Saved";
     note("WhatsApp contact saved.");
   });
-  $("saveNotificationSettings").addEventListener("click", () => {
-    cfg = { ...cfg, ...read() };
-    localStorage.setItem(KEY, JSON.stringify(cfg));
+  $("saveNotificationSettings").addEventListener("click", async () => {
+    const updated = { ...cfg, ...read() };
+    const client = window.froventaSupabase;
+    if (!client) { note("Sign in to save settings."); return; }
+    const { error } = await client.rpc("staff_cms_save_settings", { p_values: { general: updated } });
+    if (error) { note(`Could not save notification settings: ${error.message}`); return; }
+    cfg = updated;
     window.dispatchEvent(new Event("froventa:settings-updated"));
-    $("notificationSettingsState").textContent = "Saved locally";
+    $("notificationSettingsState").textContent = "Saved";
     note("Notification preferences saved.");
   });
   $("goProductsFromSettings").addEventListener("click", () =>
@@ -3908,25 +2953,28 @@ document.addEventListener("keydown", (e) => {
   );
 })();
 
-// Media Library — local browser preview. Files are stored in this browser only.
-const mediaStoreKey = "froventaMediaLibraryPreview";
+// Media Library — file bytes use Supabase Storage; metadata stays in Postgres.
 let mediaFiles = [];
-try {
-  mediaFiles = JSON.parse(localStorage.getItem(mediaStoreKey) || "[]");
-} catch (e) {
-  mediaFiles = [];
-}
 let activeMediaId = null;
 const mediaGrid = document.getElementById("mediaGrid"),
   mediaDetail = document.getElementById("mediaDetailModal");
-function saveMediaFiles() {
-  try {
-    localStorage.setItem(mediaStoreKey, JSON.stringify(mediaFiles));
-    return true;
-  } catch (e) {
-    note("Browser storage is full. Remove a large file and try again.");
-    return false;
+function mediaClient() {
+  return window.froventaSupabase || null;
+}
+async function loadMediaFiles() {
+  const client = mediaClient();
+  if (!client) return;
+  const { data, error } = await client.rpc("staff_cms_media_list");
+  if (error) {
+    note("Media library needs the latest database migration and an administrator account.");
+    return;
   }
+  mediaFiles = (data || []).map((f) => ({
+    ...f,
+    kind: f.type === "application/pdf" ? "document" : "image",
+    url: client.storage.from("froventa-media").getPublicUrl(f.path).data.publicUrl,
+  }));
+  renderMedia();
 }
 function mediaBytes(n) {
   return n < 1024
@@ -3958,7 +3006,7 @@ function renderMedia() {
     filtered
       .map(
         (f) =>
-          `<article class="media-card" data-media-id="${f.id}"><button class="media-thumb" data-media-open="${f.id}">${f.kind === "image" ? `<img src="${f.data}" alt="">` : `<span class="media-file-icon">${f.type === "application/pdf" ? "PDF" : "FILE"}</span>`}</button><div class="media-card-meta"><strong title="${escAcademy(f.name)}">${escAcademy(f.name)}</strong><small>${mediaBytes(f.size)}</small></div><button class="media-view" data-media-open="${f.id}">Details</button></article>`,
+          `<article class="media-card" data-media-id="${f.id}"><button class="media-thumb" data-media-open="${f.id}">${f.kind === "image" ? `<img src="${f.url}" alt="">` : `<span class="media-file-icon">${f.type === "application/pdf" ? "PDF" : "FILE"}</span>`}</button><div class="media-card-meta"><strong title="${escAcademy(f.name)}">${escAcademy(f.name)}</strong><small>${mediaBytes(f.size)}</small></div><button class="media-view" data-media-open="${f.id}">Details</button></article>`,
       )
       .join("") || '<div class="media-empty">No matching files.</div>';
 }
@@ -3971,7 +3019,7 @@ function openMediaDetails(id) {
   document.getElementById("mediaAltText").value = f.alt || "";
   document.getElementById("mediaPreview").innerHTML =
     f.kind === "image"
-      ? `<img src="${f.data}" alt="">`
+      ? `<img src="${f.url}" alt="">`
       : `<div class="media-document-preview">${f.type === "application/pdf" ? "PDF DOCUMENT" : "FILE"}<small>${escAcademy(f.name)}</small></div>`;
   mediaDetail.hidden = false;
 }
@@ -3994,31 +3042,22 @@ document.getElementById("mediaUpload").addEventListener("change", async (e) => {
       note(`Unsupported file: ${file.name}`);
       continue;
     }
-    const data = await new Promise((resolve) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = () => resolve(null);
-      r.readAsDataURL(file);
+    const client = mediaClient();
+    if (!client) { note("Sign in to the Froventa CMS before uploading media."); break; }
+    const cleanName = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
+    const path = `${crypto.randomUUID()}/${cleanName}`;
+    const { error: uploadError } = await client.storage.from("froventa-media").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+    if (uploadError) { note(`Could not upload ${file.name}: ${uploadError.message}`); continue; }
+    const { error: recordError } = await client.rpc("staff_cms_media_add", {
+      p_path: path, p_name: file.name, p_type: file.type || "application/octet-stream", p_size: file.size, p_alt: "",
     });
-    if (!data) continue;
-    mediaFiles.unshift({
-      id: "media_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-      name: file.name,
-      type: file.type || "image/svg+xml",
-      kind:
-        file.type.startsWith("image/") ||
-        file.name.toLowerCase().endsWith(".svg")
-          ? "image"
-          : "document",
-      size: file.size,
-      data,
-      alt: "",
-    });
+    if (recordError) {
+      await client.storage.from("froventa-media").remove([path]);
+      note(`Could not save ${file.name} metadata: ${recordError.message}`);
+    }
   }
-  if (saveMediaFiles()) {
-    renderMedia();
-    note("Files added to the local media library.");
-  }
+  await loadMediaFiles();
+  note("Media upload finished.");
   e.target.value = "";
 });
 ["mediaSearch", "mediaType"].forEach((id) =>
@@ -4034,55 +3073,50 @@ document
 document
   .getElementById("cancelMediaDetail")
   .addEventListener("click", closeMediaDetails);
-document.getElementById("saveMediaDetail").addEventListener("click", () => {
+document.getElementById("saveMediaDetail").addEventListener("click", async () => {
   const f = mediaFiles.find((x) => x.id === activeMediaId);
   if (!f) return;
-  f.alt = document.getElementById("mediaAltText").value.trim();
-  if (saveMediaFiles()) {
+  const { error } = await mediaClient().rpc("staff_cms_media_update", {
+    p_id: f.id, p_alt: document.getElementById("mediaAltText").value.trim(),
+  });
+  if (!error) {
+    f.alt = document.getElementById("mediaAltText").value.trim();
     closeMediaDetails();
     renderMedia();
     note("Media details saved.");
-  }
+  } else note(`Could not save media details: ${error.message}`);
 });
-document.getElementById("deleteMedia").addEventListener("click", () => {
+document.getElementById("deleteMedia").addEventListener("click", async () => {
   const f = mediaFiles.find((x) => x.id === activeMediaId);
-  if (!f || !confirm(`Delete “${f.name}” from the local media library?`))
+  if (!f || !confirm(`Delete “${f.name}” from the media library?`))
     return;
-  mediaFiles = mediaFiles.filter((x) => x.id !== activeMediaId);
-  saveMediaFiles();
+  const { data: path, error } = await mediaClient().rpc("staff_cms_media_delete", { p_id: f.id });
+  if (error) { note(`Could not delete media record: ${error.message}`); return; }
+  const { error: storageError } = await mediaClient().storage.from("froventa-media").remove([path]);
+  if (storageError) note("The metadata was deleted; remove the unreferenced file in Storage if needed.");
+  mediaFiles = mediaFiles.filter((x) => x.id !== f.id);
   closeMediaDetails();
   renderMedia();
-  note("File deleted locally.");
+  note("File deleted from the backend.");
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && mediaDetail && !mediaDetail.hidden)
     closeMediaDetails();
 });
 renderMedia();
+document.addEventListener("froventa:staff-ready", loadMediaFiles, { once: true });
 
-// Supplies and Equipment — third-party sourcing workspaces (local preview only).
+// Supplies and Equipment — server integration is being added separately.
 const divisionSeed = {
   Supplies: { items: [], suppliers: [], orders: [] },
   Equipment: { items: [], suppliers: [], orders: [] },
 };
 const divisionData = {};
-// Recover safely from incomplete or older browser-local records. A partial saved
-// object must never prevent either division page from opening.
+// Start empty; operational changes must not fall back to this page's memory.
 for (const key of Object.keys(divisionSeed)) {
   try {
-    const stored = JSON.parse(
-      localStorage.getItem("froventaDivision_" + key) || "null",
-    );
     divisionData[key] = {
-      items: Array.isArray(stored?.items)
-        ? stored.items
-        : divisionSeed[key].items.map((x) => ({ ...x })),
-      suppliers: Array.isArray(stored?.suppliers)
-        ? stored.suppliers
-        : divisionSeed[key].suppliers.map((x) => ({ ...x })),
-      orders: Array.isArray(stored?.orders)
-        ? stored.orders
-        : divisionSeed[key].orders.map((x) => ({ ...x })),
+      items: [], suppliers: [], orders: [],
     };
     divisionData[key].items = divisionData[key].items
       .filter((x) => x && typeof x === "object")
@@ -4164,14 +3198,10 @@ for (const key of Object.keys(divisionSeed)) {
   }
 }
 function saveDivision(key) {
-  try {
-    localStorage.setItem(
-      "froventaDivision_" + key,
-      JSON.stringify(divisionData[key]),
-    );
-  } catch (e) {
-    note("Could not save this change in the browser.");
-  }
+  divisionData[key] = { items: [], suppliers: [], orders: [] };
+  note("Supplies and Equipment are read-only until their database workflow is connected. No change was saved.");
+  renderDivision(key);
+  return false;
 }
 function renderDivision(key) {
   const d = divisionData[key],
@@ -4626,7 +3656,7 @@ function openDivisionModal(key, mode, record = null) {
       if (!record) d.orders.unshift(order);
       else Object.assign(record, order);
     }
-    saveDivision(key);
+    if (!saveDivision(key)) { closeDivisionModal(); return; }
     renderDivision(key);
     closeDivisionModal();
     note(
@@ -4665,7 +3695,7 @@ function openDivisionModal(key, mode, record = null) {
         )
           return;
         record.status = "Unavailable";
-        saveDivision(key);
+        if (!saveDivision(key)) { renderDivision(key); closeDivisionModal(); return; }
         renderDivision(key);
         closeDivisionModal();
         note("Listing archived.");
@@ -4681,7 +3711,7 @@ function openDivisionModal(key, mode, record = null) {
         )
           return;
         record.status = "Inactive";
-        saveDivision(key);
+        if (!saveDivision(key)) { renderDivision(key); closeDivisionModal(); return; }
         renderDivision(key);
         closeDivisionModal();
         note("Supplier deactivated.");
@@ -4805,31 +3835,11 @@ for (const key of ["Supplies", "Equipment"]) {
   });
 }
 
-// Local prototype: order assignment, customer change requests and offer version history.
+// Order assignments and change requests await server-side workflows.
 (() => {
-  const assignmentKey = "froventaOrderAssignments_v1",
-    requestKey = "froventaChangeRequests_v1";
-  const staff = (() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem("froventaStaffDirectory_v2") || "[]",
-      )
-        .filter((x) => x && x.status === "Active")
-        .map((x) => x.name);
-    } catch {
-      return [];
-    }
-  })();
+  const staff = [];
   const divisionAccess = {};
-  const get = (k, d = {}) => {
-    try {
-      return JSON.parse(localStorage.getItem(k) || "null") || d;
-    } catch (e) {
-      return d;
-    }
-  };
-  const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-  const assignments = get(assignmentKey, {});
+  const assignments = {};
   function rowFor(ref) {
     return [...document.querySelectorAll("#ordersTable tbody tr")].find(
       (r) => r.querySelector(".ref")?.textContent.trim() === ref,
@@ -4847,22 +3857,10 @@ for (const key of ["Supplies", "Equipment"]) {
         cell.querySelector(".assignee").textContent = name;
       }
     });
-    put(assignmentKey, assignments);
   }
   function assign(ref, name, manual = true) {
-    if (!rowFor(ref)) {
-      note("Order not found.");
-      return;
-    }
-    if (!(divisionAccess[name] || []).includes(divisionFor(ref))) {
-      note(`${name} is not assigned to the ${divisionFor(ref)} division.`);
-      return;
-    }
-    assignments[ref] = name;
-    renderAssignments();
-    document.getElementById("assignmentStatus").textContent =
-      `${ref} assigned to ${name}${manual ? " manually." : " automatically."}`;
-    note(` ${ref} assigned to ${name}.`);
+    void ref; void name; void manual;
+    note("Order assignments are unavailable until their database workflow is connected.");
   }
   document
     .getElementById("assignOrderBtn")
@@ -4883,28 +3881,7 @@ for (const key of ["Supplies", "Equipment"]) {
       ),
     );
   document.getElementById("autoAssignOrders")?.addEventListener("click", () => {
-    const counts = Object.fromEntries(staff.map((x) => [x, 0]));
-    Object.values(assignments).forEach((x) => {
-      if (counts[x] !== undefined) counts[x]++;
-    });
-    let done = 0;
-    [...document.querySelectorAll("#ordersTable tbody tr")].forEach((row) => {
-      const ref = row.querySelector(".ref")?.textContent.trim();
-      if (!ref || assignments[ref]) return;
-      const div = row.dataset.division;
-      const eligible = staff
-        .filter((x) => (divisionAccess[x] || []).includes(div))
-        .sort((a, b) => counts[a] - counts[b]);
-      if (eligible.length) {
-        assignments[ref] = eligible[0];
-        counts[eligible[0]]++;
-        done++;
-      }
-    });
-    renderAssignments();
-    document.getElementById("assignmentStatus").textContent =
-      `Automatically assigned ${done} unassigned order(s) using eligible staff workload.`;
-    note(`Auto-assigned ${done} unassigned orders.`);
+    note("Order assignments are unavailable until their database workflow is connected.");
   });
   renderAssignments();
 })();
@@ -4916,7 +3893,6 @@ for (const key of ["Supplies", "Equipment"]) {
   const modal = document.getElementById("whatsAppOrderModal");
   if (!modal) return;
   const items = [],
-    key = "froventaStaffPreorders_v1",
     money = (n) => "₦" + Math.round(n).toLocaleString("en-NG");
   const esc = (v) =>
     String(v ?? "").replace(
@@ -4931,67 +3907,33 @@ for (const key of ["Supplies", "Equipment"]) {
         })[c],
     );
   const $ = (id) => document.getElementById(id);
-  const read = () => {
-    try {
-      const x = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(x) ? x : [];
-    } catch (e) {
-      return [];
+  const read = () => staffPreorderRecords;
+  const save = () => {};
+  async function syncCustomerWebsitePreorders() {
+    if (!window.froventaSupabase) return 0;
+    const { data, error } = await window.froventaSupabase.rpc("staff_preorder_queue");
+    if (error || !Array.isArray(data)) {
+      note("Could not load customer preorder requests from Supabase.");
+      return 0;
     }
-  };
-  const save = (x) => localStorage.setItem(key, JSON.stringify(x));
-  const customerRequestKey = "froventaCustomerPreorders_preview_v1";
-  function syncCustomerWebsitePreorders() {
-    let incoming = [];
-    try {
-      incoming = JSON.parse(localStorage.getItem(customerRequestKey) || "[]");
-    } catch (e) {}
-    if (!Array.isArray(incoming)) incoming = [];
-    const staff = read();
-    let added = 0;
-    incoming.forEach((r) => {
-      if (!r || !r.id || staff.some((x) => x.customerRequestId === r.id))
-        return;
-      const entry = {
-        ref: r.id,
-        customerRequestId: r.id,
-        customerId: r.customerId,
-        customer: r.customerName || "Website customer",
-        phone: r.customerPhone || "",
-        email: r.customerEmail || "",
-        customerType: "registered",
-        channel: "Customer website",
-        division: "Creamery & Café",
-        requestedDate: r.preferredDate || "Not specified",
-        requestedItems: [
-          {
-            product: r.productName,
-            variant: r.variant,
-            qty: Number(r.quantity) || 1,
-            price: 0,
-            division: "Creamery & Café",
-          },
-        ],
-        items: [],
-        total: 0,
-        note: "Customer-submitted website preorder request.",
-        status: r.status || "Awaiting review",
-        createdAt: r.submittedAt || new Date().toISOString(),
-        createdBy: "Customer website",
-      };
-      staff.unshift(entry);
-      added++;
-    });
-    if (added) {
-      save(staff);
-      incoming.forEach((r) => {
-        const entry = staff.find((x) => x.customerRequestId === r.id);
-        if (entry) r.staffReference = entry.ref;
-      });
-      localStorage.setItem(customerRequestKey, JSON.stringify(incoming));
-    }
-    staff.filter((x) => x.customerRequestId).forEach((o) => appendRow(o));
-    return added;
+    staffPreorderRecords = data.map((r) => ({
+      ref: r.reference, id: r.id, customerRequestId: r.id, customerId: r.customer_id,
+      customer: r.customer_name || "Froventa customer", phone: r.customer_phone || "",
+      email: r.customer_email || "", customerType: "registered", channel: "Customer website",
+      division: r.items?.[0]?.division || "Creamery & Café",
+      requestedDate: r.preferred_date || "Not specified",
+      requestedItems: (r.items || []).map((i) => ({
+        product: i.product, variant: i.variant, qty: Number(i.quantity) || 1,
+        price: Number(i.requested_price_ngn) || 0, division: i.division,
+        requestItemId: i.request_item_id, variantId: i.variant_id,
+      })),
+      items: [], total: 0, note: "Customer-submitted preorder request.",
+      status: r.status, createdAt: r.submitted_at, createdBy: "Customer website",
+    }));
+    document.querySelector("#ordersTable tbody").replaceChildren();
+    staffPreorderRecords.forEach(appendRow);
+    filterOrders();
+    return staffPreorderRecords.length;
   }
   function customerRows() {
     return [...document.querySelectorAll("#customersPage [data-customer]")];
@@ -5189,6 +4131,7 @@ for (const key of ["Supplies", "Equipment"]) {
   });
   function openStaffPreorderReview(o) {
     activeReviewRef = o.ref;
+    activeReviewRequestId = o.customerRequestId || o.id || "";
     document.getElementById("acceptCustomerOffer").hidden = true;
     document.getElementById("declineCustomerOffer").hidden = true;
     document.querySelectorAll(".page").forEach((x) => (x.hidden = true));
@@ -5252,6 +4195,8 @@ for (const key of ["Supplies", "Equipment"]) {
           variant: "Unmatched inventory item",
           stock: null,
           price: 0,
+          requestItemId: structured ? raw.requestItemId : "",
+          variantId: structured ? raw.variantId : "",
         });
         continue;
       }
@@ -5264,6 +4209,8 @@ for (const key of ["Supplies", "Equipment"]) {
         variant,
         stock,
         price: Number(v?.price) || Number(stock.dataset.cost) || 0,
+        requestItemId: structured ? raw.requestItemId : "",
+        variantId: structured ? raw.variantId : stock.dataset.variantId,
       });
     }
     const list = document.querySelector(".items-panel");
@@ -5281,6 +4228,8 @@ for (const key of ["Supplies", "Equipment"]) {
           : 0;
         const node = document.createElement("div");
         node.className = "review-item";
+        node.dataset.requestItemId = x.requestItemId || "";
+        node.dataset.variantId = x.variantId || "";
         node.innerHTML = `<div class="product-thumb ice">${x.stock ? "🍦" : "⚠️"}</div><div class="item-info"><strong>${esc(x.product)}</strong><small>${esc(x.variant)}</small><span class="stock-line">${x.stock ? `In stock: ${Number(x.stock.dataset.onhand)} · Reserved: ${Number(x.stock.dataset.reserved)} · Available: ${available}` : "No matching inventory record — cannot approve until corrected"}</span></div><div class="item-control"><label>Requested qty.</label><input class="requested" value="${x.qty}" disabled></div><div class="item-control"><label>Approved qty.</label><input class="approved" type="number" min="0" max="${available}" value="${x.stock ? Math.min(x.qty, available) : 0}"></div><div class="item-control"><label>Unit price</label><strong class="unit-price" data-price="${x.price}">${money(x.price)}</strong></div><div class="item-state"><select class="decision"><option value="Approved" ${x.stock && available >= x.qty ? "selected" : ""}>Approve</option><option value="Reduced" ${x.stock && available < x.qty && available > 0 ? "selected" : ""}>Reduce quantity</option><option value="Rejected" ${!x.stock || available === 0 ? "selected" : ""}>Reject item</option><option value="Substituted">Offer substitution</option></select><input class="reason" placeholder="Reason (if reduced/rejected)"></div>`;
         list.insertBefore(node, sub || list.querySelector(".review-note"));
       });
@@ -5318,7 +4267,7 @@ for (const key of ["Supplies", "Equipment"]) {
     document.getElementById("subPrice").value = "";
     document.getElementById("substitutionBox").hidden = true;
     recalcOffer();
-    renderOfferResponse();
+    loadLiveOffer();
   }
 
   function appendRow(o) {
@@ -5334,18 +4283,10 @@ for (const key of ["Supplies", "Equipment"]) {
     tr.innerHTML = `<td class="ref">${esc(o.ref)}</td><td><strong>${esc(o.customer)}</strong><small class="cell-sub">${esc(o.email || o.phone)}</small></td><td><span class="channel wa">${o.customerRequestId ? "Website customer" : "Staff-created"}</span></td><td>${esc(o.division)}</td><td>${esc(o.requestedDate || "Not specified")}</td><td class="money">Pending review</td><td><label class="pill pending">${esc(o.status)}</label></td><td><span class="assignee">Current operator</span><small class="cell-sub"><button type="button" class="table-action" data-preorder-action="${esc(o.ref)}">Review & issue offer</button></small></td>`;
     document.querySelector("#ordersTable tbody").prepend(tr);
   }
-  syncCustomerWebsitePreorders();
-  window.addEventListener("storage", (e) => {
-    if (e.key === customerRequestKey) {
-      syncCustomerWebsitePreorders();
-      filterOrders();
-    }
-  });
-  window.addEventListener("focus", () => {
-    const added = syncCustomerWebsitePreorders();
-    if (added) filterOrders();
-  });
+  window.addEventListener("froventa:staff-ready", syncCustomerWebsitePreorders);
   $("saveWhatsAppOrder").addEventListener("click", () => {
+    note("Staff-created preorder invitations are not connected to the database yet. No local request was saved.");
+    return;
     const type = $("orderCustomerType").value,
       search = $("orderCustomerSearch").value.trim(),
       name = type === "new" ? $("waCustomerName").value.trim() : search;
@@ -5498,13 +4439,13 @@ for (const key of ["Supplies", "Equipment"]) {
     });
 })();
 
-// Admin-managed payment accounts used in WhatsApp immediate-order instructions (local preview only).
+// Admin-managed payment accounts are stored in the CMS database.
 (() => {
   const panel = document.getElementById("bankAccountsPanel");
   if (!panel) return;
   if (typeof isAdmin !== "undefined" && isAdmin) panel.hidden = false;
   else return;
-  const key = "froventaPaymentAccounts_v1",
+  let accounts = [],
     bank = document.getElementById("bankName"),
     name = document.getElementById("bankAccountName"),
     number = document.getElementById("bankAccountNumber"),
@@ -5521,20 +4462,16 @@ for (const key of ["Supplies", "Equipment"]) {
           "'": "&#39;",
         })[c],
     );
-  function read() {
-    try {
-      const x = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(x) ? x : [];
-    } catch (e) {
-      return [];
-    }
-  }
-  function save(x) {
-    localStorage.setItem(key, JSON.stringify(x));
+  async function load() {
+    const client = window.froventaSupabase;
+    if (!client) return;
+    const { data, error } = await client.rpc("staff_cms_get_settings", { p_keys: ["payment_accounts"] });
+    if (error) { note("Payment accounts need the latest CMS database migration."); return; }
+    accounts = Array.isArray(data?.payment_accounts) ? data.payment_accounts : [];
     render();
   }
   function render() {
-    const rows = read();
+    const rows = accounts;
     list.innerHTML = rows.length
       ? rows
           .map(
@@ -5544,7 +4481,17 @@ for (const key of ["Supplies", "Equipment"]) {
           .join("")
       : '<p class="form-hint">No payment accounts added yet. Add at least one account before sending payment instructions.</p>';
   }
-  document.getElementById("addBankAccount").addEventListener("click", () => {
+  async function saveAccounts(rows) {
+    const client = window.froventaSupabase;
+    if (!client) { note("Sign in to save payment accounts."); return false; }
+    const { error } = await client.rpc("staff_cms_save_settings", { p_values: { payment_accounts: rows } });
+    if (error) { note(`Could not save payment accounts: ${error.message}`); return false; }
+    accounts = rows;
+    render();
+    return true;
+  }
+  document.addEventListener("froventa:staff-ready", load, { once: true });
+  document.getElementById("addBankAccount").addEventListener("click", async () => {
     const b = bank.value.trim(),
       n = name.value.trim(),
       a = number.value.trim();
@@ -5554,7 +4501,7 @@ for (const key of ["Supplies", "Equipment"]) {
       );
       return;
     }
-    const rows = read();
+    const rows = [...accounts];
     rows.push({
       bank: b,
       accountName: n,
@@ -5563,7 +4510,7 @@ for (const key of ["Supplies", "Equipment"]) {
       isDefault: rows.length === 0,
       createdAt: new Date().toISOString(),
     });
-    save(rows);
+    if (!(await saveAccounts(rows))) return;
     bank.value = "";
     name.value = "";
     number.value = "";
@@ -5571,12 +4518,12 @@ for (const key of ["Supplies", "Equipment"]) {
       "Payment account added. Active accounts will appear in immediate WhatsApp order messages.",
     );
   });
-  list.addEventListener("click", (e) => {
+  list.addEventListener("click", async (e) => {
     const d = e.target.closest(
       "[data-bank-default],[data-bank-toggle],[data-bank-delete]",
     );
     if (!d) return;
-    const rows = read(),
+    const rows = [...accounts],
       i = Number(
         d.dataset.bankDefault ?? d.dataset.bankToggle ?? d.dataset.bankDelete,
       );
@@ -5595,17 +4542,15 @@ for (const key of ["Supplies", "Equipment"]) {
       if (rows[i].active === false) return;
       rows.forEach((a, j) => (a.isDefault = j === i));
     }
-    save(rows);
+    await saveAccounts(rows);
   });
   render();
 })();
 
-/* Staff & Permissions — local account and permission administration preview */
+/* Staff & Permissions — account provisioning requires a trusted server workflow. */
 (() => {
   const $ = (id) => document.getElementById(id);
   if (!$("staffPage")) return;
-  const KEY = "froventaStaffDirectory_v2",
-    AUDIT = "froventaStaffAudit_v1";
   const modules = [
     "Dashboard",
     "Orders & Preorders",
@@ -5703,28 +4648,11 @@ for (const key of ["Supplies", "Equipment"]) {
           "'": "&#39;",
         })[c],
     );
-  let staffRecords = [],
-    audit = [];
-  try {
-    staffRecords = JSON.parse(localStorage.getItem(KEY) || "[]");
-  } catch (e) {}
-  try {
-    audit = JSON.parse(localStorage.getItem(AUDIT) || "[]");
-  } catch (e) {}
-  // Staff records start empty and are added through the staff workspace.
-  const save = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(staffRecords));
-    } catch (e) {
-      note("Could not save staff changes in this browser.");
-    }
-  };
+  let staffRecords = [], audit = [];
+  const save = () => note("Staff invites and role changes require a trusted server workflow; no change was saved.");
   function log(action, detail) {
     audit.unshift({ at: new Date().toISOString(), action, detail });
     audit = audit.slice(0, 60);
-    try {
-      localStorage.setItem(AUDIT, JSON.stringify(audit));
-    } catch (e) {}
     renderAudit();
   }
   function effective(r) {
@@ -5881,23 +4809,10 @@ for (const key of ["Supplies", "Equipment"]) {
   $("staffRole").addEventListener("change", () =>
     permissionEditor(defaults[$("staffRole").value]),
   );
-  $("generateStaffPassword").addEventListener("click", () => {
-    const alphabet =
-      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
-    let password = "";
-    const bytes = new Uint8Array(16);
-    if (window.crypto?.getRandomValues) crypto.getRandomValues(bytes);
-    else
-      for (let i = 0; i < bytes.length; i++)
-        bytes[i] = Math.floor(Math.random() * 256);
-    for (const b of bytes) password += alphabet[b % alphabet.length];
-    $("staffTempPasswordResult").textContent =
-      "Temporary password (copy it now): " + password;
-    $("staffTempPasswordResult").hidden = false;
-    $("staffCredentialHint").textContent =
-      "This password is displayed once only. It is not stored in the browser and does not authenticate a real account.";
-  });
+  $("generateStaffPassword").addEventListener("click", () => note("Create or reset credentials through Supabase Auth. This screen cannot generate real staff credentials."));
   $("saveStaffBtn").addEventListener("click", () => {
+    note("Staff invitations and role changes require a trusted server workflow. No change was saved.");
+    return;
     const name = $("staffName").value.trim(),
       email = $("staffEmail").value.trim(),
       username = $("staffUsername").value.trim().toLowerCase();
@@ -5983,9 +4898,8 @@ for (const key of ["Supplies", "Equipment"]) {
     }),
   );
   $("clearStaffAudit").addEventListener("click", () => {
-    if (!confirm("Clear the local staff activity log?")) return;
+    if (!confirm("Clear the activity log shown in this session?")) return;
     audit = [];
-    localStorage.removeItem(AUDIT);
     renderAudit();
   });
   render();
@@ -6334,11 +5248,10 @@ function renderFroventaReports() {
     ?.addEventListener("click", () => window.print());
 })();
 
-/* Website Management — editable public-content draft (local preview only) */
+/* Website Management — content draft saved in the CMS database. */
 (() => {
   const $ = (id) => document.getElementById(id);
   if (!$("websitePage")) return;
-  const KEY = "froventaWebsiteContent_v1";
   const divisionDefaults = {
     creamery: {
       headline: "Ice cream moments worth sharing.",
@@ -6403,11 +5316,6 @@ function renderFroventaReports() {
     "webIndexing",
   ];
   let data = {};
-  try {
-    data = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
-  } catch (e) {
-    data = {};
-  }
   function val(id) {
     const el = $(id);
     return el.type === "checkbox" ? el.checked : el.value;
@@ -6446,11 +5354,19 @@ function renderFroventaReports() {
       $("webSeoDescription").value.length + " / 160 characters";
   }
   ids.forEach((id) => set(id, data[id]));
-  if (data.divisions) {
-    $("webDivisionSelect").value = "creamery";
-  }
   loadDivision();
   refreshPreview();
+  async function loadWebsiteDraft() {
+    const client = window.froventaSupabase;
+    if (!client) return;
+    const { data: settings, error } = await client.rpc("staff_cms_get_settings", { p_keys: ["website"] });
+    if (error) { note("Website content needs the latest CMS database migration."); return; }
+    data = settings?.website || {};
+    ids.forEach((id) => set(id, data[id]));
+    loadDivision();
+    refreshPreview();
+  }
+  document.addEventListener("froventa:staff-ready", loadWebsiteDraft, { once: true });
   document.querySelectorAll("[data-web-tab]").forEach((btn) =>
     btn.addEventListener("click", () => {
       document
@@ -6472,7 +5388,7 @@ function renderFroventaReports() {
     "webSeoDescription",
     "webCanonical",
   ].forEach((id) => $(id).addEventListener("input", refreshPreview));
-  $("saveWebsite").addEventListener("click", () => {
+  $("saveWebsite").addEventListener("click", async () => {
     ids.forEach((id) => (data[id] = val(id)));
     const k = $("webDivisionSelect").value;
     data.divisions = data.divisions || {};
@@ -6484,13 +5400,13 @@ function renderFroventaReports() {
       image: $("webDivisionImage").value,
       alt: $("webDivisionAlt").value,
     };
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
+    const client = window.froventaSupabase;
+    if (!client) { note("Sign in to save website content."); return; }
+    const { error } = await client.rpc("staff_cms_save_settings", { p_values: { website: data } });
+    if (!error) {
       $("websitePublishState").textContent = "Saved draft";
       $("websitePublishState").className = "pill paid";
-      note("Website content saved in this browser. It has not been published.");
-    } catch (e) {
-      note("Could not save website content in this browser.");
-    }
+      note("Website draft saved to the database. Publishing still needs a deployment workflow.");
+    } else note("Could not save website content: " + error.message);
   });
 })();
